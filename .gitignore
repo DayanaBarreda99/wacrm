@@ -44,3 +44,6 @@ next-env.d.ts
 
 # supabase
 supabase/.temp/
+
+# material de las propiedades y datos de clientes: nunca al repositorio
+/privado/

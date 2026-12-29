@@ -15,7 +15,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MessageSquare, CheckCircle, UsersRound } from "lucide-react";
+import { CheckCircle } from "lucide-react";
+import { BrandLockup } from "@/components/brand/brand-mark";
+import { authErrorKey } from "@/lib/auth/auth-error-key";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless wrapped in Suspense — same pattern as /login.
@@ -36,6 +38,7 @@ function SignupPageInner() {
   // redeem step instead of being dropped on /dashboard.
   const inviteToken = searchParams.get("invite");
   const t = useTranslations("SignupPage");
+  const tAuth = useTranslations("AuthErrors");
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -89,7 +92,7 @@ function SignupPageInner() {
     });
 
     if (error) {
-      setError(error.message);
+      setError(tAuth(authErrorKey(error)));
       setLoading(false);
       return;
     }
@@ -143,13 +146,7 @@ function SignupPageInner() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
-            ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
-            )}
-          </div>
+          <BrandLockup />
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? t("titleJoin") : t("title")}
           </CardTitle>

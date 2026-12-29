@@ -30,11 +30,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CheckCircle, KeyRound, Loader2, MailX } from "lucide-react";
+import { BrandLockup } from "@/components/brand/brand-mark";
+import { authErrorKey } from "@/lib/auth/auth-error-key";
 
 type Status = "checking" | "ready" | "expired" | "done";
 
 export default function ResetPasswordPage() {
   const t = useTranslations("ResetPasswordPage");
+  const tAuth = useTranslations("AuthErrors");
   const supabase = createClient();
 
   const [status, setStatus] = useState<Status>("checking");
@@ -74,7 +77,7 @@ export default function ResetPasswordPage() {
     setSaving(false);
 
     if (error) {
-      setError(error.message);
+      setError(tAuth(authErrorKey(error)));
       return;
     }
     setStatus("done");
@@ -96,6 +99,7 @@ export default function ResetPasswordPage() {
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
+          <BrandLockup />
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10">
               <MailX className="h-6 w-6 text-amber-400" />
             </div>
@@ -131,6 +135,7 @@ export default function ResetPasswordPage() {
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
+          <BrandLockup />
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
               <CheckCircle className="h-6 w-6 text-primary" />
             </div>
@@ -165,6 +170,7 @@ export default function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
+          <BrandLockup />
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
             <KeyRound className="h-6 w-6 text-primary" />
           </div>

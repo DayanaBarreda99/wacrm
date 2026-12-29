@@ -65,8 +65,8 @@
  * THEMING — two orthogonal dimensions
  *
  *   1. MODE   (light / dark)  → neutral surfaces. Selected with
- *      `document.documentElement.dataset.mode`. Defaults to dark.
- *   2. ACCENT (violet / …)    → the primary color only. Selected
+ *      `document.documentElement.dataset.mode`. Defaults to light.
+ *   2. ACCENT (alonzo / …)    → the primary color only. Selected
  *      with `document.documentElement.dataset.theme`.
  *
  * The two compose: any accent works in either mode. Neutral
@@ -76,8 +76,8 @@
  * --sidebar-ring) live in the ACCENT blocks. They set disjoint
  * variables, so cascade order between them doesn't matter.
  *
- * `:root` carries the dark-mode + violet defaults so a visitor
- * renders correctly before JS runs; the boot script in
+ * The server renders the default mode + accent as attributes on
+ * <html>, so a visitor sees them before JS runs; the boot script in
  * layout.tsx replays the saved mode + accent before first paint.
  *
  * The three `--primary-*` extras (hover / soft / soft-2) feed
@@ -92,32 +92,32 @@
 
 :root,
 html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #1c1818;
+  --foreground: #f7f2eb;
+  --card: #262020;
+  --card-2: #2d2626;
+  --card-foreground: #f7f2eb;
+  --popover: #262020;
+  --popover-foreground: #f7f2eb;
+  --secondary: #332b2a;
+  --secondary-foreground: #f7f2eb;
+  --muted: #332b2a;
+  --muted-foreground: #b5a9a2;
+  --accent: #332b2a;
+  --accent-foreground: #f7f2eb;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
+  --border: #443a38;
+  --input: #443a38;
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
+  --sidebar: #211c1c;
+  --sidebar-foreground: #f7f2eb;
+  --sidebar-accent: #332b2a;
+  --sidebar-accent-foreground: #f7f2eb;
+  --sidebar-border: #443a38;
   --status-good: #0ca30c;
   --status-warning: #fab219;
   --status-serious: #ec835a;
@@ -125,41 +125,93 @@ html[data-mode="dark"] {
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
+  --background: #faf7f2;
+  --foreground: #2b2626;
+  --card: #fffdfa;
+  --card-2: #f8f4ed;
+  --card-foreground: #2b2626;
+  --popover: #fffdfa;
+  --popover-foreground: #2b2626;
+  --secondary: #f4efe8;
+  --secondary-foreground: #2b2626;
+  --muted: #f4efe8;
+  --muted-foreground: #6e6460;
+  --accent: #efe7dc;
+  --accent-foreground: #2b2626;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
-  --chart-2: oklch(0.6 0.1 260);
-  --chart-3: oklch(0.7 0.06 260);
-  --chart-4: oklch(0.8 0.04 260);
-  --chart-5: oklch(0.87 0.03 260);
+  --border: #e5dcd1;
+  --input: #d8ccbe;
+  --chart-2: #a8845c;
+  --chart-3: #c2a988;
+  --chart-4: #d6c6b0;
+  --chart-5: #e5dcd1;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
+  --sidebar: #f4efe8;
+  --sidebar-foreground: #2b2626;
+  --sidebar-accent: #efe7dc;
+  --sidebar-accent-foreground: #2b2626;
+  --sidebar-border: #e5dcd1;
   --status-good: #0b7f0b;
   --status-warning: #946100;
   --status-serious: #c2532a;
   --status-critical: #c43232;
+
+  /* Alerts and badges use Tailwind's pale 200-400 shades as text, which
+   * only read on dark surfaces. Point them at darker shades here so
+   * every existing `text-red-400` stays legible in light mode. */
+  --color-red-200: #991b1b;
+  --color-red-300: #991b1b;
+  --color-red-400: #b91c1c;
+  --color-amber-200: #78350f;
+  --color-amber-300: #854d0e;
+  --color-amber-400: #92400e;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #065f46;
+  --color-emerald-400: #047857;
+  --color-blue-300: #1e40af;
+  --color-blue-400: #1d4ed8;
+  --color-purple-300: #6b21a8;
+  --color-purple-400: #7e22ce;
+  --color-cyan-300: #155e75;
+  --color-cyan-400: #0e7490;
+  --color-teal-400: #0f766e;
+  --color-orange-400: #c2410c;
+  --color-yellow-400: #a16207;
+  --color-red-950: #fecaca;
+  --color-amber-950: #fde68a;
+  --color-emerald-950: #a7f3d0;
 }
 
 /* ---- ACCENT: primary color ---- */
 
 :root,
+html[data-theme="alonzo"] {
+  --primary: #7a2e3a;
+  --primary-foreground: #fbf7f1;
+  --primary-hover: #93404d;
+  --primary-soft: color-mix(in oklab, #7a2e3a 10%, transparent);
+  --primary-soft-2: color-mix(in oklab, #7a2e3a 18%, transparent);
+  --ring: #7a2e3a;
+  --chart-1: #7a2e3a;
+  --sidebar-primary: #7a2e3a;
+  --sidebar-primary-foreground: #fbf7f1;
+  --sidebar-ring: #7a2e3a;
+}
+
+/* Wine is too dark to read as text on dark surfaces; use a lighter tint. */
+html[data-theme="alonzo"][data-mode="dark"] {
+  --primary: #d98f99;
+  --primary-foreground: #2b1418;
+  --primary-hover: #e4a7af;
+  --primary-soft: color-mix(in oklab, #d98f99 10%, transparent);
+  --primary-soft-2: color-mix(in oklab, #d98f99 18%, transparent);
+  --ring: #d98f99;
+  --chart-1: #d98f99;
+  --sidebar-primary: #d98f99;
+  --sidebar-primary-foreground: #2b1418;
+  --sidebar-ring: #d98f99;
+}
+
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
   --primary-foreground: oklch(0.985 0 0);

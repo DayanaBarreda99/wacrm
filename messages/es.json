@@ -5,7 +5,7 @@
     "descAccept": "Inicia sesión y te llevaremos a la invitación.",
     "descWelcome": "Inicia sesión en tu cuenta",
     "emailLabel": "Correo electrónico",
-    "emailPlaceholder": "you@example.com",
+    "emailPlaceholder": "tu@correo.com",
     "passwordLabel": "Contraseña",
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "passwordPlaceholder": "Ingresa tu contraseña",
@@ -16,14 +16,30 @@
     "linkExpired": "Ese enlace expiró. Para restablecer la contraseña, usa “¿Olvidaste tu contraseña?” y pide uno nuevo; si estabas confirmando tu correo, regístrate de nuevo.",
     "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste."
   },
+  "AuthErrors": {
+    "invalidCredentials": "Correo o contraseña incorrectos.",
+    "emailNotConfirmed": "Primero confirma tu correo. Revisa tu bandeja de entrada.",
+    "alreadyRegistered": "Ya existe una cuenta con este correo. Inicia sesión.",
+    "invalidEmail": "Ese correo no es válido.",
+    "emailNotAuthorized": "Todavía no se pueden enviar correos a esa dirección. Avisa a tu administrador.",
+    "weakPassword": "Usa una contraseña más segura.",
+    "samePassword": "La nueva contraseña debe ser distinta de la actual.",
+    "signupDisabled": "El registro de cuentas nuevas está desactivado. Avisa a tu administrador.",
+    "userBanned": "Esta cuenta está suspendida. Avisa a tu administrador.",
+    "tooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+    "tooManyEmails": "Se enviaron demasiados correos. Espera un momento y vuelve a intentarlo.",
+    "sessionExpired": "Tu sesión venció. Pide un enlace nuevo o inicia sesión otra vez.",
+    "network": "No se pudo conectar. Revisa tu conexión a internet y vuelve a intentarlo.",
+    "unknown": "Algo salió mal. Vuelve a intentarlo."
+  },
   "Sidebar": {
-    "title": "Plantilla de CRM para WhatsApp",
+    "title": "Alonzo",
     "primaryNav": "Principal",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
-    "pipelines": "Pipelines",
+    "pipelines": "Embudos",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
     "flows": "Flujos",
@@ -48,7 +64,7 @@
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
-    "pipelines": "Pipelines",
+    "pipelines": "Embudos",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
     "settings": "Configuración",
@@ -58,7 +74,9 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "flows": "Flujos",
+    "aiAgents": "Agentes de IA"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -232,10 +250,10 @@
         "unassigned": "Sin asignar"
       },
       "pipeline": {
-        "title": "Pipeline",
+        "title": "Embudo",
         "description": "Negocios abiertos por etapa",
-        "link": "Pipelines",
-        "choosePipeline": "Elige un pipeline",
+        "link": "Embudos",
+        "choosePipeline": "Elige un embudo",
         "deals": "{count, plural, =1 {1 negocio} other {# negocios}}",
         "open": "Abierto",
         "winRate": "Tasa de éxito",
@@ -244,7 +262,7 @@
         "none": "—",
         "idle": "{count, plural, =1 {1 negocio abierto lleva} other {# negocios abiertos llevan}} 7 días o más sin actividad",
         "empty": "No hay negocios abiertos",
-        "emptyHint": "Crea negocios en Pipelines para verlos aquí."
+        "emptyHint": "Crea negocios en Embudos para verlos aquí."
       },
       "team": {
         "title": "Equipo",
@@ -790,26 +808,26 @@
   },
   "Pipelines": {
     "page": {
-      "selectPipeline": "Seleccionar pipeline",
-      "noPipelinesYet": "Aún no hay pipelines",
-      "managePipelines": "Administrar pipelines",
-      "addPipeline": "Agregar pipeline",
+      "selectPipeline": "Seleccionar embudo",
+      "noPipelinesYet": "Aún no hay embudos",
+      "managePipelines": "Administrar embudos",
+      "addPipeline": "Agregar embudo",
       "addDeal": "Agregar negocio",
-      "createToStartTracking": "Crea un pipeline para empezar a dar seguimiento a los negocios",
-      "createPipeline": "Crear pipeline",
-      "newPipeline": "Nuevo pipeline",
-      "pipelineName": "Nombre del pipeline",
+      "createToStartTracking": "Crea un embudo para empezar a dar seguimiento a los negocios",
+      "createPipeline": "Crear embudo",
+      "newPipeline": "Nuevo embudo",
+      "pipelineName": "Nombre del embudo",
       "pipelineNamePlaceholder": "p. ej. Ventas corporativas",
       "defaultStagesDesc": "Las etapas predeterminadas (Nuevo lead → Ganado) se crearán automáticamente.",
       "cancel": "Cancelar",
       "creating": "Creando...",
-      "createPipelineBtn": "Crear pipeline",
-      "toastFailedLoadPipelines": "Error al cargar los pipelines",
+      "createPipelineBtn": "Crear embudo",
+      "toastFailedLoadPipelines": "Error al cargar los embudos",
       "toastFailedMoveDeal": "Error al mover el negocio",
-      "toastFailedCreatePipeline": "Error al crear el pipeline",
-      "toastPipelineCreated": "Pipeline creado",
+      "toastFailedCreatePipeline": "Error al crear el embudo",
+      "toastPipelineCreated": "Embudo creado",
       "toastNotLinkedToAccount": "Tu perfil no está vinculado a una cuenta.",
-      "defaultPipelineName": "Pipeline de ventas",
+      "defaultPipelineName": "Embudo de ventas",
       "defaultStages": {
         "newLead": "Nuevo lead",
         "qualified": "Calificado",
@@ -871,37 +889,37 @@
       "toastDeleted": "Negocio eliminado"
     },
     "settings": {
-      "managePipeline": "Administrar pipeline",
-      "deletePipeline": "Eliminar pipeline",
-      "deletePipelineDesc": "Esto archivará todos los negocios de este pipeline. No se puede deshacer.",
+      "managePipeline": "Administrar embudo",
+      "deletePipeline": "Eliminar embudo",
+      "deletePipelineDesc": "Esto archivará todos los negocios de este embudo. No se puede deshacer.",
       "cancel": "Cancelar",
       "deleting": "Eliminando...",
-      "deletePipelineBtn": "Eliminar pipeline",
-      "pipelineName": "Nombre del pipeline",
+      "deletePipelineBtn": "Eliminar embudo",
+      "pipelineName": "Nombre del embudo",
       "stages": "Etapas",
       "newStageNamePlaceholder": "Nombre de la nueva etapa",
       "add": "Agregar",
-      "createNewPipeline": "Crear un nuevo pipeline",
+      "createNewPipeline": "Crear un nuevo embudo",
       "saving": "Guardando...",
       "saveChanges": "Guardar cambios",
       "dragToReorder": "Arrastra para reordenar",
       "changeColor": "Cambiar color",
-      "toastFailedSave": "Error al guardar el pipeline",
-      "toastSaved": "Pipeline guardado",
+      "toastFailedSave": "Error al guardar el embudo",
+      "toastSaved": "Embudo guardado",
       "toastFailedAddStage": "Error al agregar la etapa",
       "toastMoveOrDeleteDeals": "Primero mueve o elimina los negocios de esta etapa",
       "toastFailedDeleteStage": "Error al eliminar la etapa",
-      "toastFailedDeletePipeline": "Error al eliminar el pipeline",
-      "toastDeleted": "Pipeline eliminado",
+      "toastFailedDeletePipeline": "Error al eliminar el embudo",
+      "toastDeleted": "Embudo eliminado",
       "pickColor": "Elegir el color {color}"
     },
     "analytics": {
       "totalDeals": "Total de negocios",
-      "totalDealsTooltip": "Cantidad de negocios de este pipeline que no están marcados como perdidos. Los negocios ganados siguen incluidos.",
-      "pipelineValue": "Valor del pipeline",
-      "pipelineValueTooltip": "Suma de los valores de todos los negocios de este pipeline, excluyendo los marcados como perdidos.",
+      "totalDealsTooltip": "Cantidad de negocios de este embudo que no están marcados como perdidos. Los negocios ganados siguen incluidos.",
+      "pipelineValue": "Valor del embudo",
+      "pipelineValueTooltip": "Suma de los valores de todos los negocios de este embudo, excluyendo los marcados como perdidos.",
       "avgDealSize": "Ticket promedio",
-      "avgDealSizeTooltip": "Valor del pipeline dividido por el total de negocios: el valor promedio de un solo negocio no perdido.",
+      "avgDealSizeTooltip": "Valor del embudo dividido por el total de negocios: el valor promedio de un solo negocio no perdido.",
       "weightedValue": "Valor ponderado",
       "weightedValueTooltip": "Ingresos esperados: el valor de cada negocio abierto × la probabilidad de su etapa. Primera etapa ≈ 10%, las etapas avanzan hasta 90%, Ganado = 100%. Los negocios perdidos se excluyen.",
       "wonThisMonth": "Ganados este mes",
@@ -1295,14 +1313,14 @@
         "unknown": "{id} (agente desconocido)"
       },
       "pipelines": {
-        "pipelineLabel": "Pipeline",
-        "pipelineIdLabel": "ID del pipeline",
+        "pipelineLabel": "Embudo",
+        "pipelineIdLabel": "ID del embudo",
         "stageLabel": "Etapa",
         "stageIdLabel": "ID de la etapa",
-        "selectPipeline": "Selecciona un pipeline…",
+        "selectPipeline": "Selecciona un embudo…",
         "selectStage": "Selecciona una etapa…",
-        "selectPipelineFirst": "Primero selecciona un pipeline…",
-        "unknownPipeline": "{id} (pipeline desconocido)",
+        "selectPipelineFirst": "Primero selecciona un embudo…",
+        "unknownPipeline": "{id} (embudo desconocido)",
         "unknownStage": "{id} (etapa desconocida)"
       },
       "templates": {
@@ -1660,10 +1678,7 @@
       "fieldsCount": "{count} {count, plural, =1 {campo personalizado} other {campos personalizados}}",
       "appearance": "modo {mode} · acento {theme}",
       "yourAccount": "Tu cuenta",
-      "loading": "Cargando…",
-      "managedVersion": "¿No quieres mantener tu propio servidor? Fabula CRM es la versión de pago que gestionamos por ti.",
-      "managedVersionLink": "Cómo cambiarte (en inglés)",
-      "hideManagedVersion": "Ocultar este aviso"
+      "loading": "Cargando…"
     },
     "members": {
       "title": "Miembros del equipo",
@@ -1724,7 +1739,7 @@
       "done": "Listo",
       "dialogTitle": "Invitar a un compañero",
       "networkError": "No se pudo conectar con el servidor. ¿Intentar de nuevo?",
-      "fallbackAccountName": "nuestra cuenta de wacrm",
+      "fallbackAccountName": "nuestra cuenta de Alonzo",
       "dialogDesc": "Genera un enlace de invitación de un solo uso. Compártelo por WhatsApp, Slack o el canal que prefieras; no se necesita servicio de correo.",
       "roleLabel": "Rol",
       "validForLabel": "Enlace válido por",
@@ -1741,7 +1756,7 @@
       "labelTooLong": "La etiqueta debe tener {max} caracteres o menos",
       "copied": "Enlace de invitación copiado",
       "clipboardBlocked": "Portapapeles bloqueado: copia el enlace manualmente",
-      "whatsappMessage": "Únete a {accountName} en wacrm con este enlace (válido por {expiresInDays} días): {url}",
+      "whatsappMessage": "Únete a {accountName} en Alonzo con este enlace (válido por {expiresInDays} días): {url}",
       "createFailed": "No se pudo crear la invitación"
     },
     "tagsAndFields": {
@@ -1862,8 +1877,8 @@
       "saveResubmit": "Guardar y reenviar",
       "submitApproval": "Enviar para aprobación",
       "deleteDialogTitle": "¿Eliminar plantilla?",
-      "deleteMetaDesc": "\"{name}\" se eliminará de Meta y de wacrm. Las difusiones activas que usen esta plantilla empezarán a fallar en su próximo envío. No se puede deshacer.",
-      "deleteLocalDesc": "\"{name}\" se eliminará de wacrm. Nunca se envió a Meta, así que no hace falta limpieza remota.",
+      "deleteMetaDesc": "\"{name}\" se eliminará de Meta y de Alonzo. Las difusiones activas que usen esta plantilla empezarán a fallar en su próximo envío. No se puede deshacer.",
+      "deleteLocalDesc": "\"{name}\" se eliminará de Alonzo. Nunca se envió a Meta, así que no hace falta limpieza remota.",
       "deleting": "Eliminando…",
       "delete": "Eliminar",
       "toastLoadFailed": "Error al cargar las plantillas",
@@ -1915,7 +1930,7 @@
       "notConnected": "No conectado",
       "connectedDesc": "Tu token de acceso se autentica con Meta. Revisa el estado de registro abajo para saber si los webhooks están realmente conectados.",
       "notConnectedDesc": "Configura abajo tus credenciales de la API de Meta para conectar tu cuenta de WhatsApp Business.",
-      "registered": "Registrado: Meta entregará los eventos a wacrm",
+      "registered": "Registrado: Meta entregará los eventos a Alonzo",
       "notRegistered": "No registrado: Meta no entregará eventos",
       "verifyWithMeta": "Verificar con Meta",
       "subscribedSince": "Suscrito desde {date}. Haz clic en Verificar con Meta si los eventos dejan de llegar.",
@@ -1940,7 +1955,7 @@
       "twoStepPin": "PIN de verificación en dos pasos",
       "optional": "(opcional)",
       "pinPlaceholder": "PIN de 6 dígitos del Administrador de WhatsApp de Meta",
-      "pinHint": "Solo se necesita para recibir mensajes entrantes en un número de producción. Configúralo en Meta Business Manager → Cuentas de WhatsApp → Números de teléfono → Verificación en dos pasos y pégalo aquí para que wacrm pueda suscribir el número; de lo contrario, Meta envía los eventos entrantes a la última app que reclamó el número (el síntoma que afecta a segundos números bajo una WABA compartida). Los números de prueba de Meta no tienen PIN y ya vienen registrados: déjalo en blanco para ellos. Dejarlo en blanco también mantiene intacto un registro existente.",
+      "pinHint": "Solo se necesita para recibir mensajes entrantes en un número de producción. Configúralo en Meta Business Manager → Cuentas de WhatsApp → Números de teléfono → Verificación en dos pasos y pégalo aquí para que Alonzo pueda suscribir el número; de lo contrario, Meta envía los eventos entrantes a la última app que reclamó el número (el síntoma que afecta a segundos números bajo una WABA compartida). Los números de prueba de Meta no tienen PIN y ya vienen registrados: déjalo en blanco para ellos. Dejarlo en blanco también mantiene intacto un registro existente.",
       "webhookTitle": "Configuración del webhook",
       "webhookDesc": "Usa esta URL como callback del webhook en el panel de la app de Meta.",
       "webhookUrl": "URL de callback del webhook",
@@ -2097,9 +2112,13 @@
         "dark": "oscuro"
       },
       "themes": {
+        "alonzo": {
+          "name": "Vino y sillar",
+          "tagline": "La paleta de Alonzo: vino sobre tonos cálidos de sillar."
+        },
         "violet": {
           "name": "Violeta",
-          "tagline": "El predeterminado: transmite confianza con un toque divertido."
+          "tagline": "Transmite confianza con un toque divertido."
         },
         "emerald": {
           "name": "Esmeralda",
@@ -2187,9 +2206,9 @@
     },
     "deals": {
       "title": "Negocios y moneda",
-      "description": "La moneda que se usa para los nuevos negocios y para los totales del pipeline y del panel.",
+      "description": "La moneda que se usa para los nuevos negocios y para los totales del embudo y del panel.",
       "defaultCurrency": "Moneda predeterminada",
-      "defaultCurrencyDesc": "Los nuevos negocios usan esta moneda por defecto, y los totales del pipeline y del panel se muestran en ella. Los negocios existentes conservan la moneda con la que se guardaron.",
+      "defaultCurrencyDesc": "Los nuevos negocios usan esta moneda por defecto, y los totales del embudo y del panel se muestran en ella. Los negocios existentes conservan la moneda con la que se guardaron.",
       "currencyLabel": "Moneda",
       "adminOnlyHint": "Solo los administradores de la cuenta pueden cambiar la moneda predeterminada.",
       "save": "Guardar",
@@ -2214,7 +2233,7 @@
     },
     "aiConfig": {
       "title": "Configuración del agente",
-      "description": "Usa tu propia clave de OpenAI, Anthropic o de una API compatible con OpenAI. wacrm llama al proveedor directamente con tu clave, sin cargos de IA por puesto, y tus datos siguen siendo tuyos. Esto impulsa las respuestas redactadas por IA, el bot de respuesta automática y el Playground.",
+      "description": "Usa tu propia clave de OpenAI, Anthropic o de una API compatible con OpenAI. Alonzo llama al proveedor directamente con tu clave, sin cargos de IA por puesto, y tus datos siguen siendo tuyos. Esto impulsa las respuestas redactadas por IA, el bot de respuesta automática y el Chat de prueba.",
       "adminOnlyConfig": "Solo los administradores y propietarios pueden cambiar la configuración de IA.",
       "loadFailed": "Error al cargar la configuración de IA",
       "providerAndKey": "Proveedor y clave",
@@ -2317,11 +2336,11 @@
     "titleJoin": "Crear cuenta y unirse",
     "title": "Crear cuenta",
     "descJoin": "Verifica tu correo y luego acepta la invitación para unirte a tu equipo.",
-    "desc": "Empieza a usar la Plantilla de CRM para WhatsApp",
+    "desc": "Crea tu cuenta para empezar a usar Alonzo",
     "fullNameLabel": "Nombre completo",
     "fullNamePlaceholder": "Juan Pérez",
     "emailLabel": "Correo electrónico",
-    "emailPlaceholder": "you@example.com",
+    "emailPlaceholder": "tu@correo.com",
     "passwordLabel": "Contraseña",
     "passwordPlaceholder": "Al menos 6 caracteres",
     "confirmPasswordLabel": "Confirmar contraseña",
@@ -2338,7 +2357,7 @@
     "title": "Restablecer contraseña",
     "desc": "Ingresa tu correo y te enviaremos un enlace para restablecerla",
     "emailLabel": "Correo electrónico",
-    "emailPlaceholder": "you@example.com",
+    "emailPlaceholder": "tu@correo.com",
     "sending": "Enviando...",
     "sendLink": "Enviar enlace de restablecimiento"
   },
@@ -2414,12 +2433,12 @@
   },
   "Agents": {
     "title": "Agentes de IA",
-    "description": "Tu agente de IA con clave propia: configúralo y pruébalo en el playground antes de que responda a los clientes en la bandeja de entrada.",
-    "tabPlayground": "Playground",
+    "description": "Tu agente de IA con clave propia: configúralo y pruébalo en el chat de prueba antes de que responda a los clientes en la bandeja de entrada.",
+    "tabPlayground": "Chat de prueba",
     "tabSetup": "Configuración",
     "tabUsage": "Uso",
     "playground": {
-      "title": "Playground",
+      "title": "Chat de prueba",
       "subtitle": "— prueba respuestas como si fueras un cliente",
       "reset": "Reiniciar",
       "emptyTitle": "Envía un mensaje para ver cómo respondería tu agente.",
@@ -2489,7 +2508,7 @@
       "addOrImportContacts": "agregar o importar contactos",
       "deleteContacts": "eliminar contactos",
       "createFlows": "crear flujos",
-      "createPipelines": "crear pipelines",
+      "createPipelines": "crear embudos",
       "createDeals": "crear negocios",
       "sendMessages": "enviar mensajes"
     }
@@ -2509,7 +2528,7 @@
     "lastMessage": " Último mensaje del cliente: “{message}”"
   },
   "Metadata": {
-    "description": "Plantilla de CRM para WhatsApp que puedes alojar tú mismo."
+    "description": "CRM inmobiliario con asistente de WhatsApp."
   },
   "Currency": {
     "USD": "Dólar estadounidense",
@@ -2666,7 +2685,7 @@
       "emptyText": "send_message tiene el texto vacío",
       "needsTemplateName": "send_template necesita template_name",
       "needsContactAndTag": "{step} necesita contacto + tag_id",
-      "needsPipelineStage": "create_deal necesita pipeline + etapa",
+      "needsPipelineStage": "create_deal necesita embudo + etapa",
       "needsUrl": "send_webhook necesita URL",
       "pausedWhileWaitingForReply": "automatización pausada mientras esperaba respuesta",
       "noReplyWithin24h": "sin respuesta en 24 h",
@@ -2751,7 +2770,7 @@
       "agentRequired": "el agente es obligatorio cuando el modo es \"specific\"",
       "fieldNameRequired": "el nombre del campo es obligatorio",
       "fieldValueRequired": "el valor del campo es obligatorio",
-      "pipelineRequired": "el pipeline es obligatorio",
+      "pipelineRequired": "el embudo es obligatorio",
       "stageRequired": "la etapa es obligatoria",
       "titleRequired": "el título es obligatorio",
       "waitAmountInvalid": "la cantidad de espera debe ser mayor que 0",
@@ -2982,7 +3001,7 @@
       "wabaIdDigits": "El WhatsApp Business Account ID debe contener solo dígitos: cópialo de Meta → WhatsApp → API Setup.",
       "pinDigits": "El PIN debe tener exactamente 6 dígitos.",
       "validateFailed": "Error al validar la configuración",
-      "numberLinkedElsewhere": "Este número de WhatsApp ya está vinculado a otra cuenta en esta instancia. Cada número de teléfono solo puede conectarse a un usuario de wacrm.",
+      "numberLinkedElsewhere": "Este número de WhatsApp ya está vinculado a otra cuenta en esta instancia. Cada número de teléfono solo puede conectarse a un usuario de Alonzo.",
       "encryptFailed": "Error al cifrar el token. Verifica que ENCRYPTION_KEY sea una cadena hexadecimal válida de 64 caracteres en tus variables de entorno.",
       "updateFailed": "Error al actualizar la configuración",
       "saveFailed": "Error al guardar la configuración",

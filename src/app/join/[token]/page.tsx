@@ -35,6 +35,7 @@ import {
   ShieldCheck,
   UsersRound,
 } from 'lucide-react';
+import { BrandLockup } from '@/components/brand/brand-mark';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -286,9 +287,7 @@ export default function JoinPage() {
   // ----- Peek OK -----
   const inviteHeader = (
     <CardHeader className="items-center text-center">
-      <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-        <UsersRound className="h-6 w-6 text-primary" />
-      </div>
+      <BrandLockup />
       <CardTitle className="text-xl text-foreground">
         {t.rich('invitedTo', {
           name: peek.account_name,
