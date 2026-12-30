@@ -17,8 +17,11 @@
  */
 
 import {
+  Building2,
+  ClipboardCheck,
   Flag,
   GitFork,
+  House,
   Inbox,
   ListChecks,
   ListPlus,
@@ -49,6 +52,9 @@ export type NodeType =
   | 'collect_input'
   | 'condition'
   | 'set_tag'
+  | 'property_menu'
+  | 'send_property'
+  | 'lead_action'
   | 'handoff'
   | 'end';
 
@@ -145,6 +151,24 @@ export const NODE_META: Record<
     color: 'text-pink-400',
     category: 'logic',
   },
+  property_menu: {
+    slugSeed: 'Choose property',
+    icon: Building2,
+    color: 'text-violet-400',
+    category: 'messaging',
+  },
+  send_property: {
+    slugSeed: 'Send property',
+    icon: House,
+    color: 'text-lime-400',
+    category: 'messaging',
+  },
+  lead_action: {
+    slugSeed: 'Update client',
+    icon: ClipboardCheck,
+    color: 'text-orange-400',
+    category: 'logic',
+  },
   handoff: {
     slugSeed: 'Handoff to agent',
     icon: UserPlus,
@@ -195,6 +219,9 @@ const NODE_HUE: Record<NodeType, { l: number; c: number; h: number }> = {
   collect_input: { l: 0.65, c: 0.1, h: 185 }, // teal — capture
   condition: { l: 0.72, c: 0.15, h: 65 }, // amber — a fork in the road
   set_tag: { l: 0.65, c: 0.15, h: 350 }, // pink
+  property_menu: { l: 0.6, c: 0.16, h: 315 }, // purple
+  send_property: { l: 0.66, c: 0.14, h: 130 }, // lime
+  lead_action: { l: 0.68, c: 0.15, h: 45 }, // orange
   handoff: { l: 0.65, c: 0.17, h: 16 }, // rose — hands off
   end: { l: 0.55, c: 0.01, h: 260 }, // neutral grey — terminal
 };
@@ -410,6 +437,12 @@ export function summarizeNode(
         ? t ? t('tagPicked', { mode, tag: tagId.slice(0, 8) }) : `${mode} tag ${tagId.slice(0, 8)}…`
         : t ? t('tagNone', { mode }) : `${mode} tag (none picked)`;
     }
+    case 'property_menu':
+      return typeof cfg.text === 'string' && cfg.text ? truncate(cfg.text) : null;
+    case 'send_property':
+      return t ? t('sendProperty') : 'Photo, summary and PDF';
+    case 'lead_action':
+      return t && typeof cfg.action === 'string' ? t(`leadActions.${cfg.action}`) : null;
     case 'handoff': {
       const note = typeof cfg.note === 'string' ? cfg.note : '';
       return note.length > 0 ? truncate(note) : null;

@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     | {
         name?: string
         description?: string | null
-        trigger_type?: 'keyword' | 'first_inbound_message' | 'manual'
+        trigger_type?: 'keyword' | 'first_inbound_message' | 'any_message' | 'manual'
         trigger_config?: Record<string, unknown>
         /**
          * If set, clone the matching template's name + trigger +
@@ -121,6 +121,7 @@ export async function POST(request: Request) {
         trigger_type: template.trigger_type,
         trigger_config: template.trigger_config,
         entry_node_id: template.entry_node_id,
+        ...(template.fallback_policy ? { fallback_policy: template.fallback_policy } : {}),
       })
       .select()
       .single()

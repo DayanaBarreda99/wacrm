@@ -1512,7 +1512,8 @@
       "triggerKeyword": "Acionado por: {keywords}",
       "triggerFirstInbound": "Acionado pela primeira mensagem recebida de um contato",
       "triggerManual": "Acionamento manual",
-      "cloneFailedStatus": "Falha ao clonar: {status}"
+      "cloneFailedStatus": "Falha ao clonar: {status}",
+      "triggerAnyMessage": "Ativado quando qualquer cliente escreve"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -1629,7 +1630,34 @@
         "uploadFailed": "Falha ao enviar o arquivo.",
         "fileTooLarge": "O arquivo tem {size} MB — o limite é 16 MB.",
         "defaultOptionTitle": "Opção",
-        "optionN": "Opção {n}"
+        "optionN": "Opção {n}",
+        "validationLabel": "Resposta aceita",
+        "validations": {
+          "any": "Qualquer texto",
+          "dni": "DNI (8 dígitos, armazenado criptografado)",
+          "schedule": "Dia e horário"
+        },
+        "saveToLabel": "Salvar na ficha como",
+        "saveTo": {
+          "none": "Não salvar",
+          "full_name": "Nome",
+          "looking_for": "O que procura",
+          "zone": "Região",
+          "budget": "Orçamento"
+        },
+        "invalidTextLabel": "Texto se a resposta não for válida (opcional)",
+        "otherOptionLabel": "Botão \"outra coisa\" (≤20 caracteres)",
+        "sendPropertyHelp": "Envia o que está salvo em Imóveis: foto, resumo e PDF. Nunca envia um imóvel incompleto ou indisponível.",
+        "pdfCaptionLabel": "Texto abaixo do PDF (opcional)",
+        "otherNextLabel": "Se procurar outra coisa → avançar para",
+        "noneNextLabel": "Se não houver imóveis → avançar para",
+        "unavailableNextLabel": "Se não estiver mais disponível → avançar para",
+        "notifyCustomer": "Avisar o cliente que um corretor vai escrever",
+        "leadActions": {
+          "mark_interested": "Marcar como interessado",
+          "save_consent": "Registrar o consentimento",
+          "request_visit": "Registrar a visita e avisar os corretores"
+        }
       },
       "categories": {
         "messaging": "Mensagens",
@@ -1676,8 +1704,21 @@
         "end": {
           "label": "Fim",
           "blurb": "Encerra o fluxo"
+        },
+        "property_menu": {
+          "label": "Escolher imóvel",
+          "blurb": "Oferece os imóveis disponíveis"
+        },
+        "send_property": {
+          "label": "Enviar imóvel",
+          "blurb": "Envia a foto, o resumo e o PDF"
+        },
+        "lead_action": {
+          "label": "Atualizar ficha",
+          "blurb": "Salva consentimento, interesse ou visita"
         }
-      }
+      },
+      "triggerAnyMessageTitle": "Qualquer mensagem (clientes novos e recorrentes)"
     },
     "validation": {
       "noIssues": "Nenhum problema. Pronto para ativar.",
@@ -1716,7 +1757,13 @@
       "modeAdd": "Adicionar",
       "modeRemove": "Remover",
       "tagPicked": "{mode} tag {tag}…",
-      "tagNone": "{mode} tag (nenhuma escolhida)"
+      "tagNone": "{mode} tag (nenhuma escolhida)",
+      "sendProperty": "Foto, resumo e PDF",
+      "leadActions": {
+        "mark_interested": "Marcar como interessado",
+        "save_consent": "Registrar o consentimento",
+        "request_visit": "Registrar a visita e avisar os corretores"
+      }
     },
     "header": {
       "backToFlows": "Voltar aos fluxos",
@@ -1731,6 +1778,12 @@
       "save": "Salvar",
       "descriptionPlaceholder": "Adicione uma breve descrição (interna — os clientes não a veem)",
       "descriptionLabel": "Descrição do fluxo"
+    },
+    "slots": {
+      "next": "Próximo",
+      "other": "Outra coisa",
+      "none": "Sem imóveis",
+      "unavailable": "Indisponível"
     }
   },
   "Settings": {
@@ -2693,6 +2746,9 @@
       "askEmail": "Obrigado, {name}! Qual é o seu e-mail profissional?",
       "askCompany": "Quase lá — qual é o nome da sua empresa?",
       "handoffNote": "Novo lead — nome={name}, e-mail={email}, empresa={company}."
+    },
+    "alonzo": {
+      "description": "Assistente imobiliário: mostra imóveis, pede consentimento e DNI e registra visitas."
     }
   },
   "LibErrors": {
@@ -2777,7 +2833,8 @@
       "noContactForConversation": "não foi possível identificar a conversa: sem contato",
       "noConversation": "não é possível enviar: o contato não tem uma conversa existente",
       "tagAddedNoConversation": "a automação tag_added não pode enviar: o contato não tem uma conversa existente"
-    }
+    },
+    "droppedIdMedia": "[Arquivo não salvo: pode mostrar um documento de identidade]"
   },
   "Validation": {
     "flows": {
@@ -2836,7 +2893,13 @@
       "setTagNeedsTag": "O nó Marcar contato precisa de uma tag para aplicar.",
       "setTagNeedsNext": "O nó Marcar contato precisa apontar para um próximo nó.",
       "setTagMissingNext": "O nó Marcar contato aponta para um nó inexistente: \"{key}\".",
-      "unknownNodeType": "Tipo de nó desconhecido: \"{type}\"."
+      "unknownNodeType": "Tipo de nó desconhecido: \"{type}\".",
+      "propertyMenuNeedsText": "A etapa Escolher imóvel precisa de um texto.",
+      "leadActionNeedsAction": "Escolha o que salvar na ficha do cliente.",
+      "stepNeedsNext": "Falta a próxima etapa em \"{key}\".",
+      "stepMissingNext": "A etapa \"{key}\" aponta para uma etapa inexistente: \"{target}\".",
+      "consentNeedsButton": "O consentimento só pode vir de um botão tocado pelo cliente.",
+      "dniNeedsConsent": "O DNI só pode ser pedido depois de registrar o consentimento."
     },
     "automations": {
       "needsStep": "automações ativas precisam de pelo menos uma etapa",

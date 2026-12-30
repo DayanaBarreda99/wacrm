@@ -1512,7 +1512,8 @@
       "triggerKeyword": "Triggers on: {keywords}",
       "triggerFirstInbound": "Triggers on a contact's first-ever inbound message",
       "triggerManual": "Manual trigger",
-      "cloneFailedStatus": "Clone failed: {status}"
+      "cloneFailedStatus": "Clone failed: {status}",
+      "triggerAnyMessage": "Runs when anyone writes"
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -1629,7 +1630,34 @@
         "uploadFailed": "Upload failed.",
         "fileTooLarge": "File is {size} MB — limit is 16 MB.",
         "defaultOptionTitle": "Option",
-        "optionN": "Option {n}"
+        "optionN": "Option {n}",
+        "validationLabel": "Accepted answer",
+        "validations": {
+          "any": "Any text",
+          "dni": "ID number (DNI, 8 digits, stored encrypted)",
+          "schedule": "Day and time"
+        },
+        "saveToLabel": "Save in the client record as",
+        "saveTo": {
+          "none": "Don't save",
+          "full_name": "Name",
+          "looking_for": "What they want",
+          "zone": "Area",
+          "budget": "Budget"
+        },
+        "invalidTextLabel": "Text when the answer is not valid (optional)",
+        "otherOptionLabel": "\"Something else\" button (≤20 characters)",
+        "sendPropertyHelp": "Sends what is saved in Properties: photo, summary and PDF. Incomplete or unavailable properties are never sent.",
+        "pdfCaptionLabel": "Text under the PDF (optional)",
+        "otherNextLabel": "If they want something else → go to",
+        "noneNextLabel": "If there are no properties → go to",
+        "unavailableNextLabel": "If it is no longer available → go to",
+        "notifyCustomer": "Tell the client an advisor will write",
+        "leadActions": {
+          "mark_interested": "Mark as interested",
+          "save_consent": "Record the consent",
+          "request_visit": "Request the visit and alert advisors"
+        }
       },
       "categories": {
         "messaging": "Messaging",
@@ -1676,8 +1704,21 @@
         "end": {
           "label": "End",
           "blurb": "Ends the flow"
+        },
+        "property_menu": {
+          "label": "Choose property",
+          "blurb": "Offers the available properties"
+        },
+        "send_property": {
+          "label": "Send property",
+          "blurb": "Sends the photo, summary and PDF"
+        },
+        "lead_action": {
+          "label": "Update client record",
+          "blurb": "Saves consent, interest or a visit"
         }
-      }
+      },
+      "triggerAnyMessageTitle": "Any message (new and returning clients)"
     },
     "validation": {
       "noIssues": "No issues. Ready to activate.",
@@ -1716,7 +1757,13 @@
       "modeAdd": "Add",
       "modeRemove": "Remove",
       "tagPicked": "{mode} tag {tag}…",
-      "tagNone": "{mode} tag (none picked)"
+      "tagNone": "{mode} tag (none picked)",
+      "sendProperty": "Photo, summary and PDF",
+      "leadActions": {
+        "mark_interested": "Mark as interested",
+        "save_consent": "Record the consent",
+        "request_visit": "Request the visit and alert advisors"
+      }
     },
     "header": {
       "backToFlows": "Back to Flows",
@@ -1731,6 +1778,12 @@
       "save": "Save",
       "descriptionPlaceholder": "Add a short description (internal — customers don't see this)",
       "descriptionLabel": "Flow description"
+    },
+    "slots": {
+      "next": "Next",
+      "other": "Something else",
+      "none": "Nothing to offer",
+      "unavailable": "Not available"
     }
   },
   "Settings": {
@@ -2693,6 +2746,9 @@
       "askEmail": "Thanks {name}! What's your work email?",
       "askCompany": "Almost done — what's your company name?",
       "handoffNote": "New lead — name={name}, email={email}, company={company}."
+    },
+    "alonzo": {
+      "description": "Real-estate assistant: shows properties, asks for consent and ID, and requests visits."
     }
   },
   "LibErrors": {
@@ -2777,7 +2833,8 @@
       "noContactForConversation": "cannot resolve conversation: no contact",
       "noConversation": "cannot send: contact has no existing conversation",
       "tagAddedNoConversation": "tag_added automation cannot send: contact has no existing conversation"
-    }
+    },
+    "droppedIdMedia": "[Attachment not saved: it may show an ID card]"
   },
   "Validation": {
     "flows": {
@@ -2836,7 +2893,13 @@
       "setTagNeedsTag": "Set-tag needs a tag to apply.",
       "setTagNeedsNext": "Set-tag must point to a next node.",
       "setTagMissingNext": "Set-tag points to non-existent node \"{key}\".",
-      "unknownNodeType": "Unknown node type \"{type}\"."
+      "unknownNodeType": "Unknown node type \"{type}\".",
+      "propertyMenuNeedsText": "The Choose property step needs a text.",
+      "leadActionNeedsAction": "Choose what to save in the client record.",
+      "stepNeedsNext": "Step \"{key}\" is missing its next step.",
+      "stepMissingNext": "Step \"{key}\" points to a step that does not exist: \"{target}\".",
+      "consentNeedsButton": "The consent can only come from a button the client taps.",
+      "dniNeedsConsent": "The ID number can only be asked for after recording the consent."
     },
     "automations": {
       "needsStep": "active automations need at least one step",

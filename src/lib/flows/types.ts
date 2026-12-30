@@ -105,6 +105,44 @@ export interface HandoffNodeConfig {
    * node fires. Leave unset to flip the status without assignment.
    */
   assign_to?: string;
+  /** Tell the customer an advisor is coming, with the assistant's own text. */
+  notify_customer?: boolean;
+}
+
+/** Fields of `lead_profiles` a question can fill in. */
+export type LeadField = "full_name" | "looking_for" | "zone" | "budget";
+
+/**
+ * Asks which listing the customer wants, from the ones that can be offered
+ * right now. Skipped when the ad they came from already says it.
+ */
+export interface PropertyMenuNodeConfig {
+  text: string;
+  other_label?: string;
+  /** A listing was chosen; it is in `vars.property_id`. */
+  next_node_key: string;
+  /** "Something else". */
+  other_next: string;
+  /** There is nothing to offer. */
+  none_next: string;
+}
+
+/** Sends cover photo with summary, then the PDF, of `vars.property_id`. */
+export interface SendPropertyNodeConfig {
+  pdf_caption?: string;
+  next_node_key: string;
+  /** The listing stopped being available or complete. */
+  unavailable_next: string;
+}
+
+export const LEAD_ACTIONS = ["mark_interested", "save_consent", "request_visit"] as const;
+
+/** Writes to the customer's record; sends nothing. */
+export interface LeadActionNodeConfig {
+  action: (typeof LEAD_ACTIONS)[number];
+  /** `request_visit`: the var holding the day and time asked for. */
+  time_var?: string;
+  next_node_key: string;
 }
 
 /**
@@ -129,7 +167,11 @@ export interface CollectInputNodeConfig {
    * Reserved for v2. Accepted on the config but ignored by the v1.5
    * runner — captures any non-empty text.
    */
-  validation?: "any" | "email" | "phone" | "regex";
+  validation?: "any" | "email" | "phone" | "regex" | "dni" | "schedule";
+  /** Sent instead of the prompt when `dni` / `schedule` / a name is not valid. */
+  invalid_text?: string;
+  /** Also write the answer to the customer's record (`lead_profiles`). */
+  save_to?: LeadField;
   /** Used only when `validation === 'regex'`. */
   regex?: string;
   /** Node to advance to after capture. */
@@ -193,6 +235,9 @@ export type FlowNodeConfig =
   | { node_type: "collect_input"; config: CollectInputNodeConfig }
   | { node_type: "condition"; config: ConditionNodeConfig }
   | { node_type: "set_tag"; config: SetTagNodeConfig }
+  | { node_type: "property_menu"; config: PropertyMenuNodeConfig }
+  | { node_type: "send_property"; config: SendPropertyNodeConfig }
+  | { node_type: "lead_action"; config: LeadActionNodeConfig }
   | { node_type: "handoff"; config: HandoffNodeConfig }
   | { node_type: "end"; config: EndNodeConfig };
 
@@ -214,9 +259,16 @@ export interface KeywordTriggerConfig {
 // the no-empty-object-type lint rule.
 export type FirstInboundTriggerConfig = Record<string, never>;
 
+/** Starts for anyone who writes while no flow is running, new or returning. */
+export interface AnyMessageTriggerConfig {
+  /** Hours to wait after a finished conversation before starting over. */
+  cooldown_hours?: number;
+}
+
 export type FlowTriggerConfig =
   | { trigger_type: "keyword"; config: KeywordTriggerConfig }
   | { trigger_type: "first_inbound_message"; config: FirstInboundTriggerConfig }
+  | { trigger_type: "any_message"; config: AnyMessageTriggerConfig }
   | { trigger_type: "manual"; config: Record<string, never> };
 
 // ============================================================
@@ -234,7 +286,7 @@ export interface FlowRow {
   name: string;
   description: string | null;
   status: "draft" | "active" | "archived";
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: "keyword" | "first_inbound_message" | "any_message" | "manual";
   trigger_config: KeywordTriggerConfig | FirstInboundTriggerConfig | Record<string, unknown>;
   entry_node_id: string | null;
   fallback_policy: FlowFallbackPolicy;
@@ -319,8 +371,10 @@ export const DEFAULT_FALLBACK_POLICY: FlowFallbackPolicy = {
 export type ParsedInbound =
   | {
       kind: "text";
-      /** The user's typed message body. */
+      /** The user's typed message body, with any ID number masked. */
       text: string;
+      /** The full ID number, only while a step is asking for it. Never log it. */
+      dni?: string;
       /** Meta's `messages[0].id` — used for idempotency. */
       meta_message_id: string;
     }
@@ -343,6 +397,8 @@ export interface DispatchInboundInput {
   contactId: string;
   conversationId: string;
   message: ParsedInbound;
+  /** The ad this very message came from, when there is one. */
+  ad?: { headline?: string; body?: string } | null;
 }
 
 export interface DispatchInboundResult {
@@ -380,7 +436,23 @@ export const AUTO_ADVANCING_NODE_TYPES: ReadonlySet<string> = new Set([
   "send_media",
   "condition",
   "set_tag",
+  "send_property",
+  "lead_action",
 ]);
+
+/** Outgoing edges of the customer-record steps: config field and canvas handle. */
+export const NEXT_FIELDS = {
+  property_menu: [
+    { handle: "next", field: "next_node_key" },
+    { handle: "other", field: "other_next" },
+    { handle: "none", field: "none_next" },
+  ],
+  send_property: [
+    { handle: "next", field: "next_node_key" },
+    { handle: "unavailable", field: "unavailable_next" },
+  ],
+  lead_action: [{ handle: "next", field: "next_node_key" }],
+} as const;
 
 export const MAX_NODES_PER_ADVANCE = 25;
 

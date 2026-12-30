@@ -48,7 +48,8 @@ import {
 import { cn } from "@/lib/utils";
 import { uploadAccountMedia, MEDIA_MAX_BYTES } from "@/lib/storage/upload-media";
 import { slugify, type BuilderNode } from "../shared";
-import { NextNodeRow, NodeKeySelect, TextRow } from "./fields";
+import { LEAD_ACTIONS, NEXT_FIELDS } from "@/lib/flows/types";
+import { ChoiceRow, NextNodeRow, NodeKeySelect, TextRow } from "./fields";
 
 interface NodeConfigFormProps {
   node: BuilderNode;
@@ -164,6 +165,30 @@ export function NodeConfigForm({
               .
             </p>
           </div>
+          <ChoiceRow
+            label={t("validationLabel")}
+            value={(cfg.validation as string) || "any"}
+            options={["any", "dni", "schedule"].map((value) => ({
+              value,
+              label: t(`validations.${value}`),
+            }))}
+            onChange={(v) => onUpdateConfig({ validation: v })}
+          />
+          <ChoiceRow
+            label={t("saveToLabel")}
+            value={(cfg.save_to as string) || "none"}
+            options={["none", "full_name", "looking_for", "zone", "budget"].map((value) => ({
+              value,
+              label: t(`saveTo.${value}`),
+            }))}
+            onChange={(v) => onUpdateConfig({ save_to: v === "none" ? undefined : v })}
+          />
+          <TextRow
+            label={t("invalidTextLabel")}
+            value={(cfg.invalid_text as string) ?? ""}
+            onChange={(v) => onUpdateConfig({ invalid_text: v })}
+            rows={2}
+          />
           <NextNodeRow
             value={(cfg as { next_node_key?: string }).next_node_key ?? ""}
             allNodes={allNodes}
@@ -171,6 +196,57 @@ export function NodeConfigForm({
             onChange={(v) => onUpdateConfig({ next_node_key: v })}
             label={t("advanceAfterCapture")}
           />
+        </>
+      );
+
+    case "property_menu":
+    case "send_property":
+    case "lead_action":
+      return (
+        <>
+          {node.node_type === "property_menu" && (
+            <>
+              <TextRow
+                label={t("textToCustomer")}
+                value={(cfg.text as string) ?? ""}
+                onChange={(v) => onUpdateConfig({ text: v })}
+                rows={3}
+              />
+              <TextRow
+                label={t("otherOptionLabel")}
+                value={(cfg.other_label as string) ?? ""}
+                onChange={(v) => onUpdateConfig({ other_label: v.slice(0, 20) })}
+              />
+            </>
+          )}
+          {node.node_type === "send_property" && (
+            <>
+              <p className="text-xs text-muted-foreground">{t("sendPropertyHelp")}</p>
+              <TextRow
+                label={t("pdfCaptionLabel")}
+                value={(cfg.pdf_caption as string) ?? ""}
+                onChange={(v) => onUpdateConfig({ pdf_caption: v })}
+              />
+            </>
+          )}
+          {node.node_type === "lead_action" && (
+            <ChoiceRow
+              label={t("actionLabel")}
+              value={(cfg.action as string) || "mark_interested"}
+              options={LEAD_ACTIONS.map((value) => ({ value, label: t(`leadActions.${value}`) }))}
+              onChange={(v) => onUpdateConfig({ action: v })}
+            />
+          )}
+          {NEXT_FIELDS[node.node_type].map(({ handle, field }) => (
+            <NextNodeRow
+              key={field}
+              value={(cfg[field] as string) ?? ""}
+              allNodes={allNodes}
+              currentKey={node.node_key}
+              onChange={(v) => onUpdateConfig({ [field]: v })}
+              label={t(handle === "next" ? "advancesTo" : `${handle}NextLabel`)}
+            />
+          ))}
         </>
       );
 
@@ -198,12 +274,23 @@ export function NodeConfigForm({
 
     case "handoff":
       return (
-        <TextRow
-          label={t("internalNote")}
-          value={(cfg as { note?: string }).note ?? ""}
-          onChange={(v) => onUpdateConfig({ note: v })}
-          rows={2}
-        />
+        <>
+          <TextRow
+            label={t("internalNote")}
+            value={(cfg as { note?: string }).note ?? ""}
+            onChange={(v) => onUpdateConfig({ note: v })}
+            rows={2}
+          />
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={!!cfg.notify_customer}
+              onChange={(e) => onUpdateConfig({ notify_customer: e.target.checked })}
+              className="accent-primary"
+            />
+            {t("notifyCustomer")}
+          </label>
+        </>
       );
 
     case "end":

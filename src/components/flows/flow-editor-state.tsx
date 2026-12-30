@@ -62,7 +62,7 @@ import { NODE_META, slugify, type BuilderNode, type NodeType } from "./shared";
 export interface BuilderState {
   name: string;
   description: string;
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: "keyword" | "first_inbound_message" | "any_message" | "manual";
   trigger_config: Record<string, unknown>;
   entry_node_id: string | null;
   status: FlowRow["status"];
@@ -204,6 +204,12 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
       };
     case "set_tag":
       return { mode: "add", tag_id: "", next_node_key: "" };
+    case "property_menu":
+      return { text: "", other_label: "", next_node_key: "", other_next: "", none_next: "" };
+    case "send_property":
+      return { pdf_caption: "", next_node_key: "", unavailable_next: "" };
+    case "lead_action":
+      return { action: "mark_interested", next_node_key: "" };
     case "handoff":
       return { note: "" };
     case "end":

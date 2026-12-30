@@ -705,9 +705,12 @@ const ADD_NODE_TYPES: NodeType[] = [
   'send_list',
   'send_message',
   'send_media',
+  'property_menu',
+  'send_property',
   'collect_input',
   'condition',
   'set_tag',
+  'lead_action',
   'handoff',
   'end',
 ];

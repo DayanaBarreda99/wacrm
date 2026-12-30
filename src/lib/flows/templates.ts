@@ -22,6 +22,7 @@
 import type {
   CollectInputNodeConfig,
   ConditionNodeConfig,
+  FlowFallbackPolicy,
   HandoffNodeConfig,
   KeywordTriggerConfig,
   SendButtonsNodeConfig,
@@ -29,6 +30,7 @@ import type {
   SendMessageNodeConfig,
   StartNodeConfig,
 } from "./types";
+import { ALONZO_NODES } from "./alonzo-template";
 import { getT } from "@/lib/i18n/translate";
 
 export type FlowTemplateNodeType =
@@ -39,6 +41,9 @@ export type FlowTemplateNodeType =
   | "collect_input"
   | "condition"
   | "set_tag"
+  | "property_menu"
+  | "send_property"
+  | "lead_action"
   | "handoff"
   | "end";
 
@@ -61,11 +66,13 @@ export interface FlowTemplate {
   name: string;
   description: string;
   /** Used by the gallery to surface a relevant icon. lucide-react name. */
-  icon: "MessageSquare" | "HelpCircle" | "UserPlus";
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  icon: "MessageSquare" | "HelpCircle" | "UserPlus" | "House";
+  trigger_type: "keyword" | "first_inbound_message" | "any_message" | "manual";
   trigger_config: KeywordTriggerConfig | Record<string, unknown>;
   entry_node_id: string;
   nodes: FlowTemplateNode[];
+  /** Omitted = the database default. */
+  fallback_policy?: FlowFallbackPolicy;
 }
 
 const t = getT("StarterFlows");
@@ -301,7 +308,27 @@ const LEAD_CAPTURE: FlowTemplate = {
 // Registry
 // ============================================================
 
+export const ALONZO_SLUG = "alonzo";
+
+const ALONZO: FlowTemplate = {
+  slug: ALONZO_SLUG,
+  name: "Alonzo",
+  description: t("alonzo.description"),
+  icon: "House",
+  trigger_type: "any_message",
+  trigger_config: { cooldown_hours: 24 },
+  entry_node_id: "start",
+  nodes: ALONZO_NODES,
+  fallback_policy: {
+    on_unknown_reply: "reprompt",
+    max_reprompts: 2,
+    on_timeout_hours: 24,
+    on_exhaust: "handoff",
+  },
+};
+
 const TEMPLATES: Record<string, FlowTemplate> = {
+  alonzo: ALONZO,
   welcome_menu: WELCOME_MENU,
   faq_bot: FAQ_BOT,
   lead_capture: LEAD_CAPTURE,

@@ -92,6 +92,14 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         tables[table].push(...inserted);
         return builder;
       },
+      upsert: (values: Row, opts: { onConflict: string; ignoreDuplicates?: boolean }) => {
+        const existing = tables[table].find((r) => r[opts.onConflict] === values[opts.onConflict]);
+        if (!existing) return (builder.insert as (v: Row) => unknown)(values);
+        op = "update";
+        patch = opts.ignoreDuplicates ? {} : values;
+        filters.push((r) => r === existing);
+        return builder;
+      },
       maybeSingle: async () => {
         const result = execute();
         const data = Array.isArray(result.data) ? (result.data[0] ?? null) : null;

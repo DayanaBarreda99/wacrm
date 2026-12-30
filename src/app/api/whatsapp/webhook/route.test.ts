@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   runAutomationsForTrigger: vi.fn(),
   resumeAwaitingReply: vi.fn(),
   dispatchInboundToFlows: vi.fn(),
+  isAwaitingDni: vi.fn(),
   dispatchInboundToAiReply: vi.fn(),
   dispatchWebhookEvent: vi.fn(),
   applyMessageStatus: vi.fn(),
@@ -288,6 +289,7 @@ vi.mock('@/lib/automations/engine', () => ({
 }))
 vi.mock('@/lib/flows/engine', () => ({
   dispatchInboundToFlows: h.dispatchInboundToFlows,
+  isAwaitingDni: h.isAwaitingDni,
 }))
 vi.mock('@/lib/ai/auto-reply', () => ({
   dispatchInboundToAiReply: h.dispatchInboundToAiReply,
@@ -420,6 +422,7 @@ beforeEach(() => {
     contentType: 'image/jpeg',
   })
   h.dispatchInboundToFlows.mockResolvedValue({ consumed: false })
+  h.isAwaitingDni.mockResolvedValue(false)
   h.resumeAwaitingReply.mockResolvedValue(false)
   h.dispatchInboundToAiReply.mockResolvedValue(undefined)
   h.dispatchWebhookEvent.mockResolvedValue(undefined)
@@ -621,6 +624,49 @@ describe('inbound webhook: unsupported messages keep Meta’s reason', () => {
       error_title: null,
       error_details: null,
     })
+  })
+})
+
+describe('inbound webhook: ID numbers', () => {
+  const DNI = '40302010'
+  const text = (body: string) => ({
+    id: 'wamid.DNI', from: '51900000000', timestamp: '1700000000', type: 'text', text: { body },
+  })
+  const everywhereButFlows = () =>
+    JSON.stringify([
+      h.state.upsertCalls,
+      h.state.rpcCalls,
+      h.runAutomationsForTrigger.mock.calls,
+      h.resumeAwaitingReply.mock.calls,
+      h.dispatchInboundToAiReply.mock.calls,
+      h.dispatchWebhookEvent.mock.calls,
+    ])
+
+  it('gives the full number to the flow runner alone, while it is asked for', async () => {
+    h.isAwaitingDni.mockResolvedValue(true)
+    await runWebhook(text(`es ${DNI}`))
+    expect(h.dispatchInboundToFlows.mock.calls[0][0].message).toMatchObject({
+      text: 'es ••••2010',
+      dni: DNI,
+    })
+    expect(everywhereButFlows()).not.toContain(DNI)
+    expect(h.state.upsertCalls[0].row).toMatchObject({ content_text: 'es ••••2010' })
+  })
+
+  it('masks it at any other moment, and passes it to nobody', async () => {
+    await runWebhook(text(`mi dni ${DNI}`))
+    expect(h.dispatchInboundToFlows.mock.calls[0][0].message).not.toHaveProperty('dni')
+    expect(everywhereButFlows()).not.toContain(DNI)
+  })
+
+  it('does not download or store a photo sent while it is asked for', async () => {
+    h.isAwaitingDni.mockResolvedValue(true)
+    await runWebhook({
+      id: 'wamid.PHOTO', from: '51900000000', timestamp: '1700000000', type: 'image',
+      image: { id: '777', mime_type: 'image/jpeg' },
+    })
+    expect(h.state.storageUploads).toHaveLength(0)
+    expect(h.state.upsertCalls[0].row).toMatchObject({ content_type: 'text', media_url: null })
   })
 })
 

@@ -10,7 +10,8 @@ BEGIN
       ('whatsapp_config', 'app_secret_binding'),
       ('ai_configs', 'api_key'),
       ('ai_configs', 'embeddings_api_key'),
-      ('webhook_endpoints', 'secret')
+      ('webhook_endpoints', 'secret'),
+      ('contact_dni', 'dni_encrypted')
     ) AS s(tbl, col)
   LOOP
     IF has_column_privilege('authenticated', ('public.' || secret.tbl)::regclass, secret.col, 'SELECT') THEN

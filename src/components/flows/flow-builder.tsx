@@ -301,6 +301,9 @@ function TriggerPanel({
               <SelectItem value="first_inbound_message">
                 {t('triggerFirstInboundTitle')}
               </SelectItem>
+              <SelectItem value="any_message">
+                {t('triggerAnyMessageTitle')}
+              </SelectItem>
               <SelectItem value="manual">
                 {t('triggerManualTitle')}
               </SelectItem>
@@ -586,9 +589,12 @@ function AddNodeButton({ onAdd, t }: { onAdd: (type: NodeType) => void; t: Retur
     'send_list',
     'send_message',
     'send_media',
+    'property_menu',
+    'send_property',
     'collect_input',
     'condition',
     'set_tag',
+    'lead_action',
     'handoff',
     'end',
   ];

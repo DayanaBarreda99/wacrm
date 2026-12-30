@@ -23,6 +23,10 @@
  */
 
 import type { BuilderNode } from "@/components/flows/shared";
+import { getT } from "@/lib/i18n/translate";
+import { NEXT_FIELDS } from "./types";
+
+const t = getT("Flows.slots");
 
 export interface CanvasEdge {
   /** Stable per-edge id — required by React-Flow. */
@@ -138,6 +142,22 @@ export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
         break;
       }
 
+      case "property_menu":
+      case "send_property":
+      case "lead_action":
+        for (const { handle, field } of NEXT_FIELDS[node.node_type]) {
+          const next = cfg[field];
+          if (typeof next !== "string" || !knownKeys.has(next)) continue;
+          edges.push({
+            id: `${node.node_key}--${handle}--${next}`,
+            source: node.node_key,
+            target: next,
+            sourceHandle: handle,
+            ...(handle === "next" ? {} : { label: t(handle) }),
+          });
+        }
+        break;
+
       case "handoff":
       case "end":
         // Terminal nodes — no outgoing edges.
@@ -226,6 +246,11 @@ export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
       return slots;
     }
 
+    case "property_menu":
+    case "send_property":
+    case "lead_action":
+      return NEXT_FIELDS[node.node_type].map(({ handle }) => ({ id: handle, label: t(handle) }));
+
     case "handoff":
     case "end":
       return [];
@@ -308,6 +333,13 @@ export function applyEdgeConnection(
         };
       });
       return matched ? { sections: next } : null;
+    }
+
+    case "property_menu":
+    case "send_property":
+    case "lead_action": {
+      const slot = NEXT_FIELDS[node.node_type].find((s) => s.handle === sourceHandle);
+      return slot ? { [slot.field]: targetKey } : null;
     }
 
     case "handoff":
@@ -402,6 +434,15 @@ function patchedConfigWithoutKey(
         };
       });
       return dirty ? { ...cfg, sections: next } : null;
+    }
+
+    case "property_menu":
+    case "send_property":
+    case "lead_action": {
+      const cleared = NEXT_FIELDS[node.node_type]
+        .filter(({ field }) => cfg[field] === deletedKey)
+        .map(({ field }) => [field, ""]);
+      return cleared.length > 0 ? { ...cfg, ...Object.fromEntries(cleared) } : null;
     }
 
     case "handoff":

@@ -528,9 +528,18 @@ export async function sendMessageToConversation(
     .eq('id', conversationId)
     .eq('account_id', accountId);
 
-  // Pause any active Flow run for this contact — the agent stepping in
-  // is the strongest "yield, human is here" signal. Best-effort.
+  // The agent stepping in is the strongest "yield, human is here" signal:
+  // stop the bot on this thread and pause any active Flow run for this
+  // contact, until someone resumes it from the thread. Best-effort.
   try {
+    const { error: botErr } = await supabaseAdmin()
+      .from('conversations')
+      .update({ ai_autoreply_disabled: true })
+      .eq('id', conversationId)
+      .eq('account_id', accountId);
+    if (botErr) {
+      console.error('[flows] stopping the bot failed:', botErr.message);
+    }
     const { error: pauseErr } = await supabaseAdmin()
       .from('flow_runs')
       .update({

@@ -1,0 +1,174 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { formatCurrency } from "@/lib/currency";
+import type { Property, PropertyKind } from "@/lib/properties";
+import { normalizeText } from "./text-match";
+
+const KIND_LABEL: Record<PropertyKind, string> = { house: "Casa", apartment: "Departamento" };
+const KIND_WORDS: Record<PropertyKind, RegExp> = {
+  house: /\b(casa|casas)\b/,
+  apartment: /\b(departamento|departamentos|depa|depas|dpto|dptos)\b/,
+};
+
+export const PROPERTY_REPLY_PREFIX = "prop:";
+export const OTHER_REPLY_ID = "prop:other";
+export const DEFAULT_OTHER_LABEL = "Busco otra cosa";
+
+const MAX_BUTTON_TITLE = 20;
+const MAX_ROW_TITLE = 24;
+const MAX_ROW_DESCRIPTION = 72;
+/** WhatsApp lists hold ten rows; one is "something else". */
+const MAX_LISTED = 9;
+const MAX_CAPTION = 1024;
+
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+export async function loadProperties(db: SupabaseClient, accountId: string): Promise<Property[]> {
+  const { data, error } = await db
+    .from("properties")
+    .select("*")
+    .eq("account_id", accountId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(`loadProperties failed: ${error.message}`);
+  return (data ?? []) as Property[];
+}
+
+export interface MenuOption {
+  id: string;
+  title: string;
+  description?: string;
+}
+
+export interface PropertyMenu {
+  kind: "buttons" | "list";
+  options: MenuOption[];
+}
+
+function uniqueOfKind(properties: Property[], kind: PropertyKind): Property | null {
+  const matches = properties.filter((p) => p.kind === kind);
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/** Buttons while they fit ("Casa" / "Departamento"), a list otherwise. */
+export function buildPropertyMenu(
+  offerable: Property[],
+  otherLabel: string = DEFAULT_OTHER_LABEL,
+): PropertyMenu {
+  const titled = offerable.slice(0, MAX_LISTED).map((p) => ({
+    property: p,
+    title: uniqueOfKind(offerable, p.kind) ? KIND_LABEL[p.kind] : p.name,
+  }));
+  const asButtons = titled.length <= 2 && titled.every((o) => o.title.length <= MAX_BUTTON_TITLE);
+  const options: MenuOption[] = titled.map(({ property, title }) =>
+    asButtons
+      ? { id: `${PROPERTY_REPLY_PREFIX}${property.id}`, title }
+      : {
+          id: `${PROPERTY_REPLY_PREFIX}${property.id}`,
+          title: clip(property.name, MAX_ROW_TITLE),
+          description: clip(
+            [property.zone, formatPrice(property)].filter(Boolean).join(" · "),
+            MAX_ROW_DESCRIPTION,
+          ),
+        },
+  );
+  options.push({ id: OTHER_REPLY_ID, title: clip(otherLabel, MAX_BUTTON_TITLE) });
+  return { kind: asButtons ? "buttons" : "list", options };
+}
+
+function mentioned(text: string, properties: Property[]): Property | null {
+  const typed = ` ${normalizeText(text)} `;
+  const byName = properties.filter((p) => typed.includes(` ${normalizeText(p.name)} `));
+  if (byName.length === 1) return byName[0];
+  const byZone = properties.filter((p) => p.zone && typed.includes(` ${normalizeText(p.zone)} `));
+  if (byZone.length === 1) return byZone[0];
+  const kinds = (Object.keys(KIND_WORDS) as PropertyKind[]).filter((k) => KIND_WORDS[k].test(typed));
+  return kinds.length === 1 ? uniqueOfKind(properties, kinds[0]) : null;
+}
+
+/** What a reply to the menu picked: a listing, "other", or nothing recognisable. */
+export function matchPropertyReply(
+  reply: { id?: string; text?: string },
+  offerable: Property[],
+  otherLabel: string = DEFAULT_OTHER_LABEL,
+): Property | "other" | null {
+  if (reply.id) {
+    if (reply.id === OTHER_REPLY_ID) return "other";
+    return offerable.find((p) => `${PROPERTY_REPLY_PREFIX}${p.id}` === reply.id) ?? null;
+  }
+  const text = normalizeText(reply.text ?? "");
+  if (!text) return null;
+  if (text === normalizeText(otherLabel) || /\b(otra cosa|ninguna|ninguno|otro|otra)\b/.test(text)) {
+    return "other";
+  }
+  return mentioned(text, offerable);
+}
+
+/** The listing an ad is about. Only when it is unmistakable. */
+export function matchAd(
+  ad: { headline?: string; body?: string } | null | undefined,
+  offerable: Property[],
+): Property | null {
+  if (!ad) return null;
+  return mentioned([ad.headline, ad.body].filter(Boolean).join(" "), offerable);
+}
+
+export function formatPrice(property: Pick<Property, "price" | "currency">): string | null {
+  return property.price ? formatCurrency(Number(property.price), property.currency) : null;
+}
+
+function facts(property: Property): string {
+  return [
+    property.area_m2 != null && `${property.area_m2} m²`,
+    property.bedrooms != null &&
+      `${property.bedrooms} ${property.bedrooms === 1 ? "dormitorio" : "dormitorios"}`,
+    property.bathrooms != null && `${property.bathrooms} ${property.bathrooms === 1 ? "baño" : "baños"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function featureLines(property: Property): string[] {
+  return (property.features ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/** The photo caption. Whole feature lines only, within WhatsApp's limit. */
+export function propertySummary(property: Property): string {
+  const head = [
+    `*${property.name}*`,
+    property.zone && `📍 ${property.zone}`,
+    facts(property),
+    formatPrice(property) && `Precio: ${formatPrice(property)}`,
+  ].filter(Boolean) as string[];
+  let summary = head.join("\n");
+  let first = true;
+  for (const line of featureLines(property)) {
+    const next = `${summary}${first ? "\n\n" : "\n"}• ${line}`;
+    if (next.length > MAX_CAPTION) break;
+    summary = next;
+    first = false;
+  }
+  return summary.slice(0, MAX_CAPTION);
+}
+
+/** The listings as reference text for the AI, saying outright what is unknown. */
+export function propertyKnowledge(properties: Property[]): string[] {
+  return properties.map((p) => {
+    const status = { available: "disponible", reserved: "reservada", unavailable: "no disponible" }[p.status];
+    return [
+      `${KIND_LABEL[p.kind]}: ${p.name}`,
+      `Estado: ${status}`,
+      p.zone && `Zona: ${p.zone}`,
+      facts(p) && `Datos: ${facts(p)}`,
+      `Precio: ${formatPrice(p) ?? "SIN DEFINIR (no lo inventes; deriva a un asesor)"}`,
+      featureLines(p).length > 0 && `Ambientes: ${featureLines(p).join("; ")}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
+}
+

@@ -1512,7 +1512,8 @@
       "triggerKeyword": "Se activa con: {keywords}",
       "triggerFirstInbound": "Se activa con el primer mensaje entrante de un contacto",
       "triggerManual": "Activación manual",
-      "cloneFailedStatus": "Error al clonar: {status}"
+      "cloneFailedStatus": "Error al clonar: {status}",
+      "triggerAnyMessage": "Se activa cuando cualquier cliente escribe"
     },
     "edit": {
       "notFound": "Flujo no encontrado.",
@@ -1629,7 +1630,34 @@
         "uploadFailed": "Error al subir.",
         "fileTooLarge": "El archivo pesa {size} MB; el límite es 16 MB.",
         "defaultOptionTitle": "Opción",
-        "optionN": "Opción {n}"
+        "optionN": "Opción {n}",
+        "validationLabel": "Respuesta aceptada",
+        "validations": {
+          "any": "Cualquier texto",
+          "dni": "DNI (8 dígitos, se guarda cifrado)",
+          "schedule": "Día y hora"
+        },
+        "saveToLabel": "Guardar en la ficha como",
+        "saveTo": {
+          "none": "No guardar",
+          "full_name": "Nombre",
+          "looking_for": "Qué busca",
+          "zone": "Zona",
+          "budget": "Presupuesto"
+        },
+        "invalidTextLabel": "Texto si la respuesta no es válida (opcional)",
+        "otherOptionLabel": "Botón de \"otra cosa\" (≤20 caracteres)",
+        "sendPropertyHelp": "Envía lo guardado en Propiedades: foto, resumen y PDF. Nunca envía una propiedad incompleta o no disponible.",
+        "pdfCaptionLabel": "Texto debajo del PDF (opcional)",
+        "otherNextLabel": "Si busca otra cosa → avanzar a",
+        "noneNextLabel": "Si no hay propiedades → avanzar a",
+        "unavailableNextLabel": "Si ya no está disponible → avanzar a",
+        "notifyCustomer": "Avisar al cliente que un asesor le escribirá",
+        "leadActions": {
+          "mark_interested": "Marcar como interesado",
+          "save_consent": "Guardar el consentimiento",
+          "request_visit": "Registrar la visita y avisar a los asesores"
+        }
       },
       "categories": {
         "messaging": "Mensajería",
@@ -1676,8 +1704,21 @@
         "end": {
           "label": "Fin",
           "blurb": "Termina el flujo"
+        },
+        "property_menu": {
+          "label": "Elegir propiedad",
+          "blurb": "Ofrece las propiedades disponibles"
+        },
+        "send_property": {
+          "label": "Enviar propiedad",
+          "blurb": "Envía la foto, el resumen y el PDF"
+        },
+        "lead_action": {
+          "label": "Actualizar ficha",
+          "blurb": "Guarda el consentimiento, el interés o una visita"
         }
-      }
+      },
+      "triggerAnyMessageTitle": "Cualquier mensaje (clientes nuevos y que vuelven)"
     },
     "validation": {
       "noIssues": "Sin problemas. Listo para activar.",
@@ -1716,7 +1757,13 @@
       "modeAdd": "Agregar",
       "modeRemove": "Quitar",
       "tagPicked": "{mode} etiqueta {tag}…",
-      "tagNone": "{mode} etiqueta (ninguna elegida)"
+      "tagNone": "{mode} etiqueta (ninguna elegida)",
+      "sendProperty": "Foto, resumen y PDF",
+      "leadActions": {
+        "mark_interested": "Marcar como interesado",
+        "save_consent": "Guardar el consentimiento",
+        "request_visit": "Registrar la visita y avisar a los asesores"
+      }
     },
     "header": {
       "backToFlows": "Volver a flujos",
@@ -1731,6 +1778,12 @@
       "save": "Guardar",
       "descriptionPlaceholder": "Agrega una breve descripción (interna; los clientes no la ven)",
       "descriptionLabel": "Descripción del flujo"
+    },
+    "slots": {
+      "next": "Siguiente",
+      "other": "Otra cosa",
+      "none": "Sin propiedades",
+      "unavailable": "No disponible"
     }
   },
   "Settings": {
@@ -2693,6 +2746,9 @@
       "askEmail": "¡Gracias, {name}! ¿Cuál es tu email de trabajo?",
       "askCompany": "Casi terminamos: ¿cómo se llama tu empresa?",
       "handoffNote": "Nuevo lead: nombre={name}, email={email}, empresa={company}."
+    },
+    "alonzo": {
+      "description": "Asistente inmobiliario: muestra propiedades, pide consentimiento y DNI, y registra visitas."
     }
   },
   "LibErrors": {
@@ -2777,7 +2833,8 @@
       "noContactForConversation": "no se pudo resolver la conversación: sin contacto",
       "noConversation": "no se puede enviar: el contacto no tiene una conversación existente",
       "tagAddedNoConversation": "la automatización tag_added no puede enviar: el contacto no tiene una conversación existente"
-    }
+    },
+    "droppedIdMedia": "[Archivo no guardado: puede mostrar un DNI]"
   },
   "Validation": {
     "flows": {
@@ -2836,7 +2893,13 @@
       "setTagNeedsTag": "El nodo Etiquetar contacto necesita una etiqueta para aplicar.",
       "setTagNeedsNext": "El nodo Etiquetar contacto debe apuntar a un nodo siguiente.",
       "setTagMissingNext": "El nodo Etiquetar contacto apunta a un nodo inexistente: \"{key}\".",
-      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\"."
+      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\".",
+      "propertyMenuNeedsText": "El paso Elegir propiedad necesita un texto.",
+      "leadActionNeedsAction": "Elige qué guardar en la ficha del cliente.",
+      "stepNeedsNext": "Al paso \"{key}\" le falta el paso siguiente.",
+      "stepMissingNext": "El paso \"{key}\" apunta a un paso que no existe: \"{target}\".",
+      "consentNeedsButton": "El consentimiento solo puede venir de un botón que toque el cliente.",
+      "dniNeedsConsent": "El DNI solo se puede pedir después de guardar el consentimiento."
     },
     "automations": {
       "needsStep": "las automatizaciones activas necesitan al menos un paso",

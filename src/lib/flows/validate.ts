@@ -25,7 +25,12 @@
 
 import { INTERACTIVE_LIMITS } from "@/lib/whatsapp/meta-api";
 import { getT } from "@/lib/i18n/translate";
-import { AUTO_ADVANCING_NODE_TYPES, MAX_AUTO_ADVANCING_CHAIN } from "./types";
+import {
+  AUTO_ADVANCING_NODE_TYPES,
+  LEAD_ACTIONS,
+  MAX_AUTO_ADVANCING_CHAIN,
+  NEXT_FIELDS,
+} from "./types";
 
 const t = getT("Validation.flows");
 
@@ -41,7 +46,7 @@ export interface ValidationIssue {
 
 interface FlowInput {
   name: string;
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: "keyword" | "first_inbound_message" | "any_message" | "manual";
   trigger_config: Record<string, unknown>;
   entry_node_id: string | null;
 }
@@ -119,6 +124,8 @@ export function validateFlowForActivation(
     issues.push(...validateNode(n, keys));
   }
 
+  issues.push(...validateConsent(nodes));
+
   // Reachability — every non-orphan node must be reachable from the
   // entry. Done after per-node validation so we don't double-report
   // when a node has bad config AND is unreachable.
@@ -159,6 +166,40 @@ export function validateFlowForActivation(
     });
   }
 
+  return issues;
+}
+
+/**
+ * An ID number is only asked for after a recorded "yes", and that "yes" can
+ * only come from the customer tapping a button.
+ */
+function validateConsent(nodes: NodeInput[]): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const consents = nodes.filter(
+    (n) => n.node_type === "lead_action" && n.config.action === "save_consent",
+  );
+  for (const consent of consents) {
+    const sources = nodes.filter((n) => outgoingEdges(n).includes(consent.node_key));
+    if (sources.length === 0 || sources.some((n) => n.node_type !== "send_buttons")) {
+      issues.push({
+        severity: "error",
+        scope: "node",
+        node_key: consent.node_key,
+        message: t("consentNeedsButton"),
+      });
+    }
+  }
+  for (const node of nodes) {
+    if (node.node_type !== "collect_input" || node.config.validation !== "dni") continue;
+    if (consents.length === 0) {
+      issues.push({
+        severity: "error",
+        scope: "node",
+        node_key: node.node_key,
+        message: t("dniNeedsConsent"),
+      });
+    }
+  }
   return issues;
 }
 
@@ -823,6 +864,31 @@ function validateNode(
       break;
     }
 
+    case "property_menu":
+    case "send_property":
+    case "lead_action": {
+      const report = (field: string, message: string) =>
+        issues.push({ severity: "error", scope: "node", node_key: node.node_key, field, message });
+      if (node.node_type === "property_menu" && !String(node.config.text ?? "").trim()) {
+        report("text", t("propertyMenuNeedsText"));
+      }
+      if (
+        node.node_type === "lead_action" &&
+        !(LEAD_ACTIONS as readonly unknown[]).includes(node.config.action)
+      ) {
+        report("action", t("leadActionNeedsAction"));
+      }
+      for (const { field } of NEXT_FIELDS[node.node_type]) {
+        const target = node.config[field];
+        if (typeof target !== "string" || !target) {
+          report(field, t("stepNeedsNext", { key: node.node_key }));
+        } else if (!knownKeys.has(target)) {
+          report(field, t("stepMissingNext", { key: node.node_key, target }));
+        }
+      }
+      break;
+    }
+
     case "handoff":
     case "end":
       // Terminal nodes have no outgoing edges; nothing to validate
@@ -907,6 +973,12 @@ function outgoingEdges(node: NodeInput): string[] {
       }
       return out;
     }
+    case "property_menu":
+    case "send_property":
+    case "lead_action":
+      return NEXT_FIELDS[node.node_type]
+        .map(({ field }) => node.config[field])
+        .filter((key): key is string => typeof key === "string" && !!key);
     case "handoff":
     case "end":
     default:

@@ -40,10 +40,35 @@ import {
   engineSendText,
 } from "./meta-send";
 import { decideFallback, resolveFallbackPolicy } from "./fallback";
+import {
+  consentQuestion,
+  interpolateOptionalVars,
+  interpolateVars,
+  interpretReply,
+  propertyMenuShortcut,
+  renderNode,
+  usesLeadData,
+  type OutgoingMessage,
+  type ReplyEffect,
+} from "./interpret";
+import { handOverToAdvisor } from "@/lib/assistant/handoff";
+import {
+  alertAdvisors,
+  loadLead,
+  raiseInterest,
+  requestVisit,
+  saveDni,
+  saveLead,
+} from "@/lib/assistant/leads";
+import { loadProperties, matchAd } from "@/lib/assistant/offers";
+import { loadAssistantSettings } from "@/lib/assistant/settings";
+import { normalizeText, wantsHuman } from "@/lib/assistant/text-match";
+import { isPropertyOfferable } from "@/lib/properties";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
 import {
+  type AnyMessageTriggerConfig,
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
   type DispatchInboundInput,
@@ -51,11 +76,15 @@ import {
   type FlowNodeRow,
   type FlowRow,
   type FlowRunRow,
+  type HandoffNodeConfig,
+  type LeadActionNodeConfig,
   type ParsedInbound,
+  type PropertyMenuNodeConfig,
   type SendButtonsNodeConfig,
   type SendListNodeConfig,
   type SendMediaNodeConfig,
   type SendMessageNodeConfig,
+  type SendPropertyNodeConfig,
   type SetTagNodeConfig,
   type StartNodeConfig,
   type KeywordTriggerConfig,
@@ -63,34 +92,12 @@ import {
   MAX_NODES_PER_ADVANCE,
 } from "./types";
 
+export { matchReplyId } from "./interpret";
+
 // ============================================================
 // Pure helpers — extracted so engine.test.ts can exercise them
 // without a Supabase / Meta mock.
 // ============================================================
-
-/**
- * Given a node + the customer's reply_id, return the next_node_key
- * to advance to, or `null` if no option matches.
- */
-export function matchReplyId(
-  node: { node_type: string; config: Record<string, unknown> },
-  reply_id: string,
-): string | null {
-  if (node.node_type === "send_buttons") {
-    const cfg = node.config as unknown as SendButtonsNodeConfig;
-    const hit = cfg.buttons?.find((b) => b.reply_id === reply_id);
-    return hit?.next_node_key ?? null;
-  }
-  if (node.node_type === "send_list") {
-    const cfg = node.config as unknown as SendListNodeConfig;
-    for (const section of cfg.sections ?? []) {
-      const hit = section.rows?.find((r) => r.reply_id === reply_id);
-      if (hit) return hit.next_node_key;
-    }
-    return null;
-  }
-  return null;
-}
 
 /**
  * Case-insensitive contains/exact match against a list of keywords.
@@ -175,6 +182,7 @@ export function isSuspending(node_type: string): boolean {
   return (
     node_type === "send_buttons" ||
     node_type === "send_list" ||
+    node_type === "property_menu" ||
     node_type === "collect_input"
   );
 }
@@ -348,12 +356,54 @@ async function isDuplicateInbound(
   return (count ?? 0) > 0;
 }
 
+/** Words that start over even inside the cooldown of an `any_message` flow. */
+const RESTART_WORDS = new Set(["hola", "menu", "inicio", "empezar"]);
+const DEFAULT_COOLDOWN_HOURS = 24;
+
+/** A person took this chat over: the bot stays quiet until it is resumed. */
+async function isBotPaused(
+  db: AdminClient,
+  conversationId: string,
+): Promise<{ paused: boolean; assigned: boolean }> {
+  const { data, error } = await db
+    .from("conversations")
+    .select("ai_autoreply_disabled, assigned_agent_id")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (error) throw new Error(`isBotPaused failed: ${error.message}`);
+  const row = data as { ai_autoreply_disabled?: boolean; assigned_agent_id?: string | null } | null;
+  return { paused: !!row?.ai_autoreply_disabled, assigned: !!row?.assigned_agent_id };
+}
+
+/** Whether this contact finished this flow too recently to greet them again. */
+async function isCoolingDown(
+  db: AdminClient,
+  flow: FlowRow,
+  contactId: string,
+  message: ParsedInbound,
+): Promise<boolean> {
+  if (message.kind === "text" && RESTART_WORDS.has(normalizeText(message.text))) return false;
+  const hours =
+    (flow.trigger_config as AnyMessageTriggerConfig).cooldown_hours ?? DEFAULT_COOLDOWN_HOURS;
+  const { data, error } = await db
+    .from("flow_runs")
+    .select("ended_at")
+    .eq("account_id", flow.account_id)
+    .eq("contact_id", contactId)
+    .eq("flow_id", flow.id)
+    .eq("status", "completed")
+    .order("ended_at", { ascending: false })
+    .limit(1);
+  if (error) throw new Error(`isCoolingDown failed: ${error.message}`);
+  const endedAt = (data as { ended_at: string | null }[] | null)?.[0]?.ended_at;
+  return !!endedAt && Date.now() - Date.parse(endedAt) < hours * 60 * 60 * 1000;
+}
+
 async function findEntryFlow(
   db: AdminClient,
-  accountId: string,
-  message: ParsedInbound,
-  isFirstInbound: boolean,
+  input: DispatchInboundInput & { isFirstInboundMessage: boolean },
 ): Promise<FlowRow | null> {
+  const { accountId, message, isFirstInboundMessage: isFirstInbound } = input;
   // A tap used to be rejected outright here, on the reasoning that
   // interactive replies are responses to existing prompts. That holds
   // only while a prompt is outstanding — and this function runs solely
@@ -376,6 +426,10 @@ async function findEntryFlow(
   if (error || !flows) return null;
 
   const typed = flows as FlowRow[];
+  if (typed.length === 0) return null;
+  const bot = await isBotPaused(db, input.conversationId);
+  if (bot.paused) return null;
+
   for (const flow of typed) {
     if (flow.trigger_type === "keyword") {
       const cfg = flow.trigger_config as KeywordTriggerConfig;
@@ -393,7 +447,11 @@ async function findEntryFlow(
     }
     // 'manual' triggers do not auto-start from inbound messages.
   }
-  return null;
+
+  // The catch-all goes last, so a more specific flow always wins.
+  const catchAll = typed.find((flow) => flow.trigger_type === "any_message");
+  if (!catchAll || bot.assigned) return null;
+  return (await isCoolingDown(db, catchAll, input.contactId, message)) ? null : catchAll;
 }
 
 // ============================================================
@@ -497,23 +555,168 @@ async function executeHandoff(
   run: FlowRunRow,
   node: FlowNodeRow,
 ): Promise<void> {
-  const cfg = node.config as { assign_to?: string; note?: string };
-  const convUpdate: Record<string, unknown> = {
-    status: "pending",
-    updated_at: new Date().toISOString(),
-  };
-  if (cfg.assign_to) convUpdate.assigned_agent_id = cfg.assign_to;
-  if (run.conversation_id) {
-    await db
-      .from("conversations")
-      .update(convUpdate)
-      .eq("id", run.conversation_id);
-  }
+  const cfg = node.config as unknown as HandoffNodeConfig;
   await logEvent(db, run.id, "handoff", node.node_key, {
     note: cfg.note ?? null,
     assigned_to: cfg.assign_to ?? null,
   });
   await endRun(db, run.id, "handed_off", "handoff_node");
+  await handOver(run, {
+    db,
+    note: cfg.note ? interpolateVars(cfg.note, run.vars) : null,
+    assignTo: cfg.assign_to,
+    notifyCustomer: !!cfg.notify_customer,
+  });
+}
+
+async function handOver(
+  run: FlowRunRow,
+  args: { db: AdminClient; note?: string | null; assignTo?: string; notifyCustomer: boolean },
+): Promise<void> {
+  if (!run.conversation_id || !run.contact_id) return;
+  await handOverToAdvisor(args.db, {
+    accountId: run.account_id,
+    userId: run.user_id,
+    contactId: run.contact_id,
+    conversationId: run.conversation_id,
+    note: args.note,
+    assignTo: args.assignTo,
+    notifyCustomer: args.notifyCustomer,
+  });
+}
+
+/** A step broke. End the run and give the customer to a person, not to silence. */
+async function failToAdvisor(
+  db: AdminClient,
+  run: FlowRunRow,
+  nodeKey: string,
+  reason: string,
+  err: unknown,
+): Promise<{ outcome: "handed_off" }> {
+  await logEvent(db, run.id, "error", nodeKey, {
+    reason,
+    detail: err instanceof Error ? err.message : String(err),
+  });
+  await endRun(db, run.id, "failed", reason);
+  await handOver(run, { db, notifyCustomer: true });
+  return { outcome: "handed_off" };
+}
+
+async function setVars(
+  db: AdminClient,
+  run: FlowRunRow,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  const vars = { ...run.vars, ...patch };
+  const { error } = await db.from("flow_runs").update({ vars }).eq("id", run.id);
+  if (error) throw new Error(`setVars failed: ${error.message}`);
+  run.vars = vars;
+}
+
+async function deliver(
+  db: AdminClient,
+  run: FlowRunRow,
+  node: FlowNodeRow,
+  message: OutgoingMessage,
+): Promise<void> {
+  const base = {
+    accountId: run.account_id,
+    userId: run.user_id,
+    conversationId: run.conversation_id!,
+    contactId: run.contact_id!,
+  };
+  const send = () => {
+    switch (message.kind) {
+      case "text":
+        return engineSendText({ ...base, text: message.text });
+      case "media":
+        return engineSendMedia({
+          ...base,
+          kind: message.media,
+          link: message.link,
+          caption: message.caption,
+          filename: message.filename,
+        });
+      case "buttons":
+        return engineSendInteractiveButtons({
+          ...base,
+          bodyText: message.text,
+          headerText: message.header,
+          footerText: message.footer,
+          buttons: message.options.map(({ id, title }) => ({ id, title })),
+        });
+      case "list":
+        return engineSendInteractiveList({
+          ...base,
+          bodyText: message.text,
+          headerText: message.header,
+          footerText: message.footer,
+          buttonLabel: message.button_label,
+          sections: message.sections,
+        });
+    }
+  };
+  const { whatsapp_message_id } = await send();
+  await logEvent(db, run.id, "message_sent", node.node_key, {
+    node_type: node.node_type,
+    whatsapp_message_id,
+  });
+}
+
+function leadRef(run: FlowRunRow) {
+  return { accountId: run.account_id, contactId: run.contact_id! };
+}
+
+async function runLeadAction(
+  db: AdminClient,
+  run: FlowRunRow,
+  node: FlowNodeRow,
+  nodes: Map<string, FlowNodeRow>,
+): Promise<void> {
+  const cfg = node.config as unknown as LeadActionNodeConfig;
+  const propertyId = (run.vars.property_id as string | undefined) ?? null;
+  switch (cfg.action) {
+    case "mark_interested":
+      return raiseInterest(db, leadRef(run), "interested", { property_id: propertyId });
+    case "save_consent": {
+      const question = consentQuestion(nodes.values(), node.node_key, run.vars);
+      if (!question) throw new Error("no question leads to this consent step");
+      return saveLead(db, leadRef(run), {
+        consent_at: new Date().toISOString(),
+        consent_text: question,
+      });
+    }
+    case "request_visit": {
+      const requestedText = run.vars[cfg.time_var || "visit_time"];
+      if (typeof requestedText !== "string" || !requestedText) throw new Error("no visit time");
+      const conversationId = run.conversation_id;
+      await requestVisit(db, {
+        ...leadRef(run),
+        conversationId,
+        flowRunId: run.id,
+        propertyId,
+        requestedText,
+      });
+      return alertAdvisors(db, { ...leadRef(run), conversationId, type: "visit_requested" });
+    }
+    default:
+      throw new Error(`unknown lead action: ${String(cfg.action)}`);
+  }
+}
+
+async function applyReplyEffect(
+  db: AdminClient,
+  run: FlowRunRow,
+  effect: ReplyEffect,
+): Promise<void> {
+  switch (effect.type) {
+    case "save_lead":
+      return saveLead(db, leadRef(run), { [effect.field]: effect.value });
+    case "save_dni":
+      return saveDni(db, leadRef(run), effect.dni);
+    case "choose_property":
+      return saveLead(db, leadRef(run), { property_id: effect.property_id });
+  }
 }
 
 /**
@@ -567,37 +770,6 @@ async function evaluateConditionNode(
     subjectValue,
     configValue: cfg.value,
   });
-}
-
-/**
- * Tiny `{{vars.foo}}` interpolation. Used by send_message + collect_input
- * prompt text so a captured `name` can show up in the next prompt
- * ("Thanks {{vars.name}}, what's your email?"). Missing vars render as
- * empty string — the same behavior as the automations engine.
- */
-function interpolateVars(template: string, vars: Record<string, unknown>): string {
-  if (!template) return "";
-  return template.replace(/\{\{vars\.([a-zA-Z0-9_]+)\}\}/g, (_, key) => {
-    const v = vars[key];
-    return v === undefined || v === null ? "" : String(v);
-  });
-}
-
-/**
- * `interpolateVars` for optional config fields (header_text, footer_text,
- * list section titles, row descriptions). An absent field stays absent
- * — `interpolateVars(undefined)` would return "" and meta-api treats
- * header/footer/description by truthiness, so "" is harmless there, but
- * keeping `undefined` means the payload we log and send matches what
- * the author configured rather than sprouting empty strings.
- */
-function interpolateOptionalVars(
-  template: string | undefined,
-  vars: Record<string, unknown>,
-): string | undefined {
-  return template === undefined || template === null
-    ? undefined
-    : interpolateVars(template, vars);
 }
 
 async function endRun(
@@ -870,6 +1042,48 @@ async function advanceFromNodeKey(
       }
       return { outcome: "advanced" };
     }
+    if (node.node_type === "property_menu") {
+      const cfg = node.config as unknown as PropertyMenuNodeConfig;
+      try {
+        const properties = await loadProperties(db, run.account_id);
+        const shortcut = propertyMenuShortcut(cfg, run.vars, properties);
+        if (shortcut) {
+          if (shortcut.vars) await setVars(db, run, shortcut.vars);
+          if (shortcut.property_id) {
+            await saveLead(db, leadRef(run), { property_id: shortcut.property_id });
+          }
+          currentKey = shortcut.next;
+          continue;
+        }
+        for (const message of renderNode(node, run.vars, properties)) {
+          await deliver(db, run, node, message);
+        }
+      } catch (err) {
+        return failToAdvisor(db, run, node.node_key, "property_menu_failed", err);
+      }
+      await advanceCurrentNodeKey(db, run.id, run.current_node_key, node.node_key);
+      return { outcome: "advanced" };
+    }
+    if (node.node_type === "send_property") {
+      const cfg = node.config as unknown as SendPropertyNodeConfig;
+      try {
+        const messages = renderNode(node, run.vars, await loadProperties(db, run.account_id));
+        for (const message of messages) await deliver(db, run, node, message);
+        currentKey = messages.length > 0 ? cfg.next_node_key : cfg.unavailable_next;
+      } catch (err) {
+        return failToAdvisor(db, run, node.node_key, "send_property_failed", err);
+      }
+      continue;
+    }
+    if (node.node_type === "lead_action") {
+      try {
+        await runLeadAction(db, run, node, nodes);
+      } catch (err) {
+        return failToAdvisor(db, run, node.node_key, "lead_action_failed", err);
+      }
+      currentKey = (node.config as unknown as LeadActionNodeConfig).next_node_key;
+      continue;
+    }
     if (node.node_type === "handoff") {
       await executeHandoff(db, run, node);
       return { outcome: "handed_off" };
@@ -1042,12 +1256,7 @@ export async function dispatchInboundToFlows(
     }
 
     // No active run → look for a flow whose entry trigger matches.
-    const flow = await findEntryFlow(
-      db,
-      input.accountId,
-      input.message,
-      input.isFirstInboundMessage,
-    );
+    const flow = await findEntryFlow(db, input);
     if (!flow || !flow.entry_node_id) {
       return { consumed: false, outcome: "no_match" };
     }
@@ -1088,49 +1297,46 @@ async function handleReplyForActiveRun(
 
   const currentNode = nodes.get(run.current_node_key!)!;
 
-  // Two ways a reply can advance:
-  //   1. Interactive button/list tap on a send_buttons/send_list node.
-  //   2. Text reply on a collect_input node — capture into vars.
-  //
-  // Everything else falls through to the fallback policy below.
-  let matched: string | null = null;
-  if (
-    message.kind === "interactive_reply" &&
-    (currentNode.node_type === "send_buttons" ||
-      currentNode.node_type === "send_list")
-  ) {
-    matched = matchReplyId(currentNode, message.reply_id);
-  } else if (
-    message.kind === "text" &&
-    currentNode.node_type === "collect_input"
-  ) {
-    const cfg = currentNode.config as unknown as CollectInputNodeConfig;
-    const captured = message.text.trim();
-    if (captured.length > 0 && cfg.var_key && cfg.next_node_key) {
-      const newVars = { ...run.vars, [cfg.var_key]: captured };
-      if (!(await claimReplyTransition(db, run, cfg.next_node_key, { vars: newVars }))) {
-        return lostReplyRace(db, run, currentNode.node_key);
-      }
-      run.vars = newVars;
-      await logEvent(db, run.id, "node_entered", currentNode.node_key, {
-        captured_key: cfg.var_key,
-        captured_length: captured.length,
-      });
-      const outcome = await advanceFromNodeKey(db, run, cfg.next_node_key, nodes);
-      return { consumed: true, flow_run_id: run.id, outcome: outcome.outcome };
-    }
-  }
+  const properties =
+    currentNode.node_type === "property_menu" ? await loadProperties(db, run.account_id) : [];
+  const decision = interpretReply(currentNode, message, properties);
 
-  if (matched) {
-    if (!(await claimReplyTransition(db, run, matched))) {
+  if (decision.kind === "advance") {
+    const vars = decision.vars ? { ...run.vars, ...decision.vars } : run.vars;
+    if (!(await claimReplyTransition(db, run, decision.next, decision.vars ? { vars } : {}))) {
       return lostReplyRace(db, run, currentNode.node_key);
     }
-    const outcome = await advanceFromNodeKey(db, run, matched, nodes);
-    return {
-      consumed: true,
-      flow_run_id: run.id,
-      outcome: outcome.outcome,
-    };
+    run.vars = vars;
+    if (decision.captured) {
+      await logEvent(db, run.id, "node_entered", currentNode.node_key, {
+        captured_key: decision.captured,
+        captured_length: String(vars[decision.captured]).length,
+      });
+    }
+    if (decision.effect) {
+      try {
+        await applyReplyEffect(db, run, decision.effect);
+      } catch (err) {
+        const failed = await failToAdvisor(db, run, currentNode.node_key, "save_answer_failed", err);
+        return { consumed: true, flow_run_id: run.id, outcome: failed.outcome };
+      }
+    }
+    const { outcome } = await advanceFromNodeKey(db, run, decision.next, nodes);
+    return { consumed: true, flow_run_id: run.id, outcome };
+  }
+
+  // Asking for a person works at every step of a customer flow.
+  if (message.kind === "text" && wantsHuman(message.text) && usesLeadData(nodes.values())) {
+    const claimed = await claimFallbackTransition(db, run, {
+      reprompt_count: run.reprompt_count,
+      status: "handed_off",
+      ended_at: new Date().toISOString(),
+      end_reason: "asked_for_person",
+    });
+    if (!claimed) return lostReplyRace(db, run, currentNode.node_key);
+    await logEvent(db, run.id, "handoff", currentNode.node_key, { reason: "asked_for_person" });
+    await handOver(run, { db, notifyCustomer: true });
+    return { consumed: true, flow_run_id: run.id, outcome: "handed_off" };
   }
 
   // No match → fallback. Apply the policy.
@@ -1185,8 +1391,15 @@ async function handleReplyForActiveRun(
           userId: run.user_id,
           conversationId: run.conversation_id!,
           contactId: run.contact_id!,
-          text: interpolateVars(cfg.prompt_text, run.vars),
+          text: interpolateVars(
+            (decision.kind === "invalid" && decision.text) || cfg.prompt_text,
+            run.vars,
+          ),
         });
+      } else {
+        for (const prompt of renderNode(currentNode, run.vars, properties)) {
+          await deliver(db, run, currentNode, prompt);
+        }
       }
     } catch (err) {
       await logEvent(db, run.id, "error", currentNode.node_key, {
@@ -1197,15 +1410,10 @@ async function handleReplyForActiveRun(
     return { consumed: true, flow_run_id: run.id, outcome: "fallback_fired" };
   }
   if (action.type === "handoff") {
-    if (run.conversation_id) {
-      await db
-        .from("conversations")
-        .update({ status: "pending", updated_at: new Date().toISOString() })
-        .eq("id", run.conversation_id);
-    }
     await logEvent(db, run.id, "handoff", run.current_node_key, {
       reason: "fallback_exhausted",
     });
+    await handOver(run, { db, notifyCustomer: true });
     return { consumed: true, flow_run_id: run.id, outcome: "handed_off" };
   }
   return { consumed: true, flow_run_id: run.id, outcome: "completed" };
@@ -1252,6 +1460,52 @@ async function lostReplyRace(
   };
 }
 
+/** What the bot already knows when a conversation starts. */
+async function startingVars(
+  db: AdminClient,
+  input: DispatchInboundInput,
+): Promise<Record<string, unknown>> {
+  const ref = { accountId: input.accountId, contactId: input.contactId };
+  const [{ settings }, lead, properties] = await Promise.all([
+    loadAssistantSettings(db, input.accountId),
+    loadLead(db, ref),
+    input.ad ? loadProperties(db, input.accountId) : [],
+  ]);
+  const fromAd = matchAd(input.ad, properties.filter(isPropertyOfferable));
+  return {
+    assistant_name: settings.assistant_name,
+    ...(lead?.full_name ? { name: lead.full_name } : {}),
+    ...(fromAd ? { ad_property_id: fromAd.id } : {}),
+  };
+}
+
+/**
+ * Whether the contact is right now being asked for their ID number, so the
+ * webhook hides it before anything is stored. Unsure counts as yes.
+ */
+export async function isAwaitingDni(accountId: string, contactId: string): Promise<boolean> {
+  const db = supabaseAdmin();
+  const { data: runs, error } = await db
+    .from("flow_runs")
+    .select("flow_id, current_node_key")
+    .eq("account_id", accountId)
+    .eq("contact_id", contactId)
+    .eq("status", "active")
+    .limit(1);
+  if (error) return true;
+  const run = (runs as Pick<FlowRunRow, "flow_id" | "current_node_key">[] | null)?.[0];
+  if (!run?.current_node_key) return false;
+  const { data: node, error: nodeError } = await db
+    .from("flow_nodes")
+    .select("node_type, config")
+    .eq("flow_id", run.flow_id)
+    .eq("node_key", run.current_node_key)
+    .maybeSingle();
+  if (nodeError) return true;
+  const config = (node as Pick<FlowNodeRow, "config"> | null)?.config;
+  return (config as CollectInputNodeConfig | undefined)?.validation === "dni";
+}
+
 async function startNewRun(
   db: AdminClient,
   flow: FlowRow,
@@ -1277,6 +1531,7 @@ async function startNewRun(
       conversation_id: input.conversationId,
       status: "active",
       current_node_key: flow.entry_node_id,
+      vars: usesLeadData(nodes.values()) ? await startingVars(db, input) : {},
     })
     .select("*")
     .maybeSingle();

@@ -16,7 +16,8 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
-import { captureReferralSource } from '@/lib/contacts/referral-source'
+import { captureReferralSource, parseReferral } from '@/lib/contacts/referral-source'
+import { redactInbound } from '@/lib/whatsapp/redact-inbound'
 import {
   verifyMetaWebhookSignature,
   verifyTokenMatches,
@@ -25,7 +26,7 @@ import {
 import { isSignedByAccountApp } from '@/lib/whatsapp/app-binding'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
-import { dispatchInboundToFlows } from '@/lib/flows/engine'
+import { dispatchInboundToFlows, isAwaitingDni } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import {
@@ -37,6 +38,7 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import { getT } from '@/lib/i18n/translate'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -56,6 +58,8 @@ function supabaseAdmin() {
   }
   return _adminClient
 }
+
+const DROPPED_ID_MEDIA = getT('LibErrors')('droppedIdMedia')
 
 interface WhatsAppMessage {
   id: string
@@ -681,6 +685,13 @@ async function processMessage(
     return
   }
 
+  // Hide ID numbers before the text is stored, shown, logged or forwarded.
+  // Mutates `message`, so nothing below can reach the raw number; `dni` goes
+  // to the flow runner only, which encrypts it.
+  const { dni, dropMedia } = await redactInbound(message, () =>
+    isAwaitingDni(accountId, contactRecord.id)
+  )
+
   // Parse message content based on type
   const {
     contentText,
@@ -690,11 +701,22 @@ async function processMessage(
     errorCode,
     errorTitle,
     errorDetails,
-  } = await parseMessageContent(
-    message,
-    accessToken,
-    mirrorMedia ? { accountId } : null
-  )
+  } = dropMedia
+    ? {
+        // Probably a photo of the ID card: neither downloaded nor stored.
+        contentText: DROPPED_ID_MEDIA,
+        mediaUrl: null,
+        mediaType: null,
+        interactiveReplyId: null,
+        errorCode: null,
+        errorTitle: null,
+        errorDetails: null,
+      }
+    : await parseMessageContent(
+        message,
+        accessToken,
+        mirrorMedia ? { accountId } : null
+      )
 
   // Resolve swipe-reply context if present. A missing parent is fine —
   // we just store NULL and the UI renders the message without a quote.
@@ -727,7 +749,9 @@ async function processMessage(
     'text', 'image', 'document', 'audio', 'video',
     'location', 'template', 'interactive',
   ])
-  const contentType = ALLOWED_CONTENT_TYPES.has(message.type)
+  const contentType = dropMedia
+    ? 'text'
+    : ALLOWED_CONTENT_TYPES.has(message.type)
     ? message.type
     : message.type === 'sticker'
       ? 'image'         // stickers are images
@@ -868,8 +892,10 @@ async function processMessage(
         : {
             kind: 'text',
             text: contentText ?? message.text?.body ?? '',
+            ...(dni ? { dni } : {}),
             meta_message_id: message.id,
           },
+    ad: parseReferral(message.referral),
     isFirstInboundMessage,
   })
   const flowConsumed = flowResult.consumed

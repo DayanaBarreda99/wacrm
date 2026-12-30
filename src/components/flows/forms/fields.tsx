@@ -63,6 +63,36 @@ export function TextRow({
   );
 }
 
+export function ChoiceRow({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div>
+      <label className="mb-1 block text-xs text-muted-foreground">{label}</label>
+      <Select value={value} onValueChange={(v) => v && onChange(v)} items={options}>
+        <SelectTrigger className="w-full bg-muted">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 export function NextNodeRow({
   value,
   allNodes,

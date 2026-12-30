@@ -1512,7 +1512,8 @@
       "triggerKeyword": "트리거 조건: {keywords}",
       "triggerFirstInbound": "연락처의 첫 수신 메시지에서 트리거됨",
       "triggerManual": "수동 트리거",
-      "cloneFailedStatus": "복제 실패: {status}"
+      "cloneFailedStatus": "복제 실패: {status}",
+      "triggerAnyMessage": "고객이 메시지를 보내면 실행"
     },
     "edit": {
       "notFound": "플로우를 찾을 수 없습니다.",
@@ -1629,7 +1630,34 @@
         "uploadFailed": "업로드에 실패했습니다.",
         "fileTooLarge": "파일이 {size}MB입니다 — 제한은 16MB입니다.",
         "defaultOptionTitle": "옵션",
-        "optionN": "옵션 {n}"
+        "optionN": "옵션 {n}",
+        "validationLabel": "허용되는 답변",
+        "validations": {
+          "any": "모든 텍스트",
+          "dni": "신분증 번호 (DNI, 8자리, 암호화 저장)",
+          "schedule": "날짜와 시간"
+        },
+        "saveToLabel": "고객 기록에 저장",
+        "saveTo": {
+          "none": "저장 안 함",
+          "full_name": "이름",
+          "looking_for": "찾는 것",
+          "zone": "지역",
+          "budget": "예산"
+        },
+        "invalidTextLabel": "답변이 유효하지 않을 때의 텍스트 (선택)",
+        "otherOptionLabel": "\"다른 것\" 버튼 (≤20자)",
+        "sendPropertyHelp": "매물에 저장된 사진, 요약, PDF를 보냅니다. 불완전하거나 이용할 수 없는 매물은 보내지 않습니다.",
+        "pdfCaptionLabel": "PDF 아래 텍스트 (선택)",
+        "otherNextLabel": "다른 것을 원하면 → 이동",
+        "noneNextLabel": "매물이 없으면 → 이동",
+        "unavailableNextLabel": "더 이상 이용할 수 없으면 → 이동",
+        "notifyCustomer": "상담원이 연락할 것임을 고객에게 알리기",
+        "leadActions": {
+          "mark_interested": "관심 고객으로 표시",
+          "save_consent": "동의 기록",
+          "request_visit": "방문 요청 등록 및 상담원 알림"
+        }
       },
       "categories": {
         "messaging": "메시징",
@@ -1676,8 +1704,21 @@
         "end": {
           "label": "종료",
           "blurb": "플로우를 종료합니다"
+        },
+        "property_menu": {
+          "label": "매물 선택",
+          "blurb": "이용 가능한 매물 제시"
+        },
+        "send_property": {
+          "label": "매물 보내기",
+          "blurb": "사진, 요약, PDF 전송"
+        },
+        "lead_action": {
+          "label": "고객 기록 업데이트",
+          "blurb": "동의, 관심도 또는 방문 저장"
         }
-      }
+      },
+      "triggerAnyMessageTitle": "모든 메시지 (신규 및 재방문 고객)"
     },
     "validation": {
       "noIssues": "문제가 없습니다. 활성화할 준비가 되었습니다.",
@@ -1716,7 +1757,13 @@
       "modeAdd": "추가",
       "modeRemove": "제거",
       "tagPicked": "{tag} 태그 {mode}…",
-      "tagNone": "태그 {mode} (선택된 태그 없음)"
+      "tagNone": "태그 {mode} (선택된 태그 없음)",
+      "sendProperty": "사진, 요약, PDF",
+      "leadActions": {
+        "mark_interested": "관심 고객으로 표시",
+        "save_consent": "동의 기록",
+        "request_visit": "방문 요청 등록 및 상담원 알림"
+      }
     },
     "header": {
       "backToFlows": "플로우로 돌아가기",
@@ -1731,6 +1778,12 @@
       "save": "저장",
       "descriptionPlaceholder": "짧은 설명을 추가하세요 (내부용 — 고객에게는 보이지 않습니다)",
       "descriptionLabel": "플로우 설명"
+    },
+    "slots": {
+      "next": "다음",
+      "other": "다른 것",
+      "none": "매물 없음",
+      "unavailable": "이용 불가"
     }
   },
   "Settings": {
@@ -2693,6 +2746,9 @@
       "askEmail": "감사합니다, {name}님! 업무용 이메일 주소를 알려주세요.",
       "askCompany": "거의 끝났습니다 — 회사 이름이 무엇인가요?",
       "handoffNote": "신규 리드 — 이름={name}, 이메일={email}, 회사={company}."
+    },
+    "alonzo": {
+      "description": "부동산 도우미: 매물을 보여 주고 동의와 신분증을 요청하며 방문을 접수합니다."
     }
   },
   "LibErrors": {
@@ -2777,7 +2833,8 @@
       "noContactForConversation": "대화를 확인할 수 없습니다: 연락처 없음",
       "noConversation": "전송할 수 없습니다: 연락처에 기존 대화가 없습니다",
       "tagAddedNoConversation": "tag_added 자동화가 전송할 수 없습니다: 연락처에 기존 대화가 없습니다"
-    }
+    },
+    "droppedIdMedia": "[첨부 파일 저장 안 됨: 신분증이 포함되었을 수 있음]"
   },
   "Validation": {
     "flows": {
@@ -2836,7 +2893,13 @@
       "setTagNeedsTag": "연락처 태그 지정에는 적용할 태그가 필요합니다.",
       "setTagNeedsNext": "연락처 태그 지정 노드는 다음 노드를 가리켜야 합니다.",
       "setTagMissingNext": "연락처 태그 지정 노드가 존재하지 않는 노드 \"{key}\"을(를) 가리킵니다.",
-      "unknownNodeType": "알 수 없는 노드 유형 \"{type}\"."
+      "unknownNodeType": "알 수 없는 노드 유형 \"{type}\".",
+      "propertyMenuNeedsText": "매물 선택 단계에 텍스트가 필요합니다.",
+      "leadActionNeedsAction": "고객 기록에 저장할 내용을 선택하세요.",
+      "stepNeedsNext": "\"{key}\" 단계에 다음 단계가 없습니다.",
+      "stepMissingNext": "\"{key}\" 단계가 존재하지 않는 단계를 가리킵니다: \"{target}\".",
+      "consentNeedsButton": "동의는 고객이 누른 버튼을 통해서만 가능합니다.",
+      "dniNeedsConsent": "신분증 번호는 동의를 기록한 후에만 요청할 수 있습니다."
     },
     "automations": {
       "needsStep": "활성 자동화에는 단계가 하나 이상 필요합니다",
