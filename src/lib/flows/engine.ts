@@ -51,6 +51,7 @@ import {
   type ReplyEffect,
   answerAndRepeat,
   fixedReply,
+  isUnanswered,
   planReply,
   renderRetry,
   visitShortcut,
@@ -69,7 +70,7 @@ import {
 import { loadProperties, matchAd } from "@/lib/assistant/offers";
 import { loadAssistantSettings } from "@/lib/assistant/settings";
 import { asksIfBot, asksPrice, wantsVisit } from "@/lib/assistant/intent";
-import { normalizeText } from "@/lib/assistant/text-match";
+import { looksLikeQuestion, normalizeText } from "@/lib/assistant/text-match";
 import { answerSideQuestion } from "@/lib/ai/side-question";
 import { isPropertyOfferable } from "@/lib/properties";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
@@ -424,7 +425,8 @@ async function answerAfterRun(
   input: DispatchInboundInput,
 ): Promise<DispatchInboundResult | null> {
   const { accountId, contactId, conversationId, message } = input;
-  if (message.kind !== "text" || !(asksIfBot(message.text) || asksPrice(message.text))) return null;
+  if (message.kind !== "text") return null;
+  if (![looksLikeQuestion, asksIfBot, asksPrice].some((asks) => asks(message.text))) return null;
   const { data: flows } = await db
     .from("flows")
     .select("id")
@@ -443,7 +445,11 @@ async function answerAfterRun(
   const run = (runs as FlowRunRow[] | null)?.[0];
   const bot = await isBotPaused(db, conversationId);
   if (!run || bot.paused || bot.assigned) return null;
-  const text = fixedReply(message.text, run.vars, await loadProperties(db, accountId));
+  const [properties, { settings }] = await Promise.all([
+    loadProperties(db, accountId),
+    loadAssistantSettings(db, accountId),
+  ]);
+  const text = fixedReply(message.text, run.vars, { properties, faqs: settings.faqs });
   if (!text) return null;
   const done = { consumed: true, flow_run_id: run.id } as const;
   if (await isDuplicateInbound(db, accountId, contactId, message.meta_message_id)) {
@@ -1369,12 +1375,18 @@ async function handleReplyForActiveRun(
   const currentNode = nodes.get(run.current_node_key!)!;
 
   const customerFlow = usesLeadData(nodes.values());
-  const properties = customerFlow ? await loadProperties(db, run.account_id) : [];
+  const [properties, faqs] = customerFlow
+    ? await Promise.all([
+        loadProperties(db, run.account_id),
+        loadAssistantSettings(db, run.account_id).then((r) => r.settings.faqs),
+      ])
+    : [[], []];
   const policy = resolveFallbackPolicy(flow.fallback_policy);
   const allNodes = [...nodes.values()];
   const context = () => ({ nodes: allNodes, vars: run.vars, properties });
   const plan = planReply(currentNode, message, {
     ...context(),
+    faqs,
     customerFlow,
     aiAnswers: !!policy.ai_answers,
   });
@@ -1509,7 +1521,10 @@ async function handleReplyForActiveRun(
         currentNode,
         newReprompts,
         context(),
-        decision.kind === "invalid" ? decision.text : undefined,
+        {
+          invalidText: decision.kind === "invalid" ? decision.text : undefined,
+          unanswered: customerFlow && isUnanswered(plan, message),
+        },
       ),
     );
     return { consumed: true, flow_run_id: run.id, outcome: "fallback_fired" };

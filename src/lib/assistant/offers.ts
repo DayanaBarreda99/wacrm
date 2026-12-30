@@ -146,6 +146,11 @@ function featureLines(property: Property): string[] {
     .filter(Boolean);
 }
 
+/** Everything written down about a listing, one fact per line; never the price. */
+export function factLines(property: Property): string[] {
+  return [...featureLines(property), ...facts(property).split(" · ").filter(Boolean)];
+}
+
 /**
  * The answer to "how much?", or `null` when it isn't clear which listing or
  * it can't be offered: never the price of a different one.

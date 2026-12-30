@@ -23,6 +23,22 @@ export function mentionsSchedule(text: string): boolean {
   return SCHEDULE.test(normalizeText(text));
 }
 
+const DAY_OR_TIME =
+  /\b(hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|mediodia|tarde|noche)\b|\b\d{1,2} ?(am|pm|a m|p m|h|hrs|horas)\b|\b\d{1,2} de [a-z]{4,}|\ba las? \d{1,2}\b/;
+
+/** The visit time in a message that also carries the ID number, already masked. */
+export function findSchedule(text: string): string | null {
+  const rest = text
+    .replace(/•+\d*|[¿?¡!]/g, " ")
+    .replace(/\b(mi |el )?(n[uú]mero de )?dni( es)?\b:?/gi, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,.;:/-]*((y|para|el|la fecha|fecha|puede ser|podr[ií]a ser|me conviene)\b[\s:,]*)*/i, "")
+    .replace(/[\s,.;:-]+(y)?$/i, "")
+    .trim();
+  const found = DAY_OR_TIME.test(normalizeText(rest)) || /\b\d{1,2}(:\d{2}|[/.-]\d{1,2})\b/.test(rest);
+  return found ? rest.slice(0, 300) : null;
+}
+
 /** Typed text that means one of the options: the full title, or its first words ("sí"). */
 export function matchTypedOption<T extends { title: string }>(text: string, options: T[]): T | null {
   const typed = normalizeText(text);

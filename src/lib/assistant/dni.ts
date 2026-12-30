@@ -13,6 +13,19 @@ const DNI_PATTERN =
 /** While we wait for a DNI, a mistyped one is just as private. */
 const LONG_NUMBER_PATTERN = /\d(?:[\s.-]?\d){4,}/g;
 
+const MASKED_PATTERN = /(••••\d{4})/;
+/** A coming date, or a year followed by an hour: "15-01-2027 10:00", "2027 10am". */
+const DATE_PATTERN =
+  /(?<!\d|\d[\s./-])((?:(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-]20[23]\d(?:\s+\d{1,2})?|20[23]\d\s+\d{1,2}(?=:|\s?[ap]\.?\s?m))(?![\d.-]|\s\d))/i;
+
+/** Applies `change` to what lies between the matches of a one-group pattern. */
+function between(text: string, pattern: RegExp, change: (part: string) => string): string {
+  return text
+    .split(pattern)
+    .map((part, i) => (i % 2 ? part : change(part)))
+    .join("");
+}
+
 export function maskedDni(last4: string): string {
   return `${DOTS}${last4}`;
 }
@@ -30,7 +43,11 @@ export function extractDni(text: string | null | undefined): string | null {
 
 export function maskDni(text: string, opts: { awaitingDni?: boolean } = {}): string {
   const masked = text.replace(DNI_PATTERN, (hit) => maskedDni(hit.replace(/\D/g, "").slice(-4)));
-  return opts.awaitingDni ? masked.replace(LONG_NUMBER_PATTERN, DOTS) : masked;
+  if (!opts.awaitingDni) return masked;
+  // The number just masked and the date sent along with it stay readable.
+  return between(masked, MASKED_PATTERN, (rest) =>
+    between(rest, DATE_PATTERN, (part) => part.replace(LONG_NUMBER_PATTERN, DOTS)),
+  );
 }
 
 /** Cheap pre-check: could this text hold an ID number at all? */

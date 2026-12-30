@@ -139,7 +139,7 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
     node_key: "ask_dni",
     node_type: "collect_input",
     config: {
-      prompt_text: "Gracias. Escribe tu número de DNI (8 dígitos).",
+      prompt_text: "Para agendar una visita, por favor déjame tu número de DNI y la fecha y hora que te conviene.",
       var_key: "dni",
       validation: "dni",
       invalid_text: "El DNI debe tener exactamente 8 dígitos. Por ejemplo: 12345678. ¿Me lo escribes otra vez?",

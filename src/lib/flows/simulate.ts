@@ -8,6 +8,7 @@ import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import {
   answerAndRepeat,
   fixedReply,
+  isUnanswered,
   planReply,
   propertyMenuShortcut,
   renderNode,
@@ -163,7 +164,7 @@ export async function simulateTurn(args: {
     const visit = wantsVisit(text);
     const restarts = RESTART_WORDS.has(normalizeText(text)) || (visit && !state.vars.visit_time);
     if (args.state && !restarts) {
-      const fixed = fixedReply(text, state.vars, properties);
+      const fixed = fixedReply(text, state.vars, { properties, faqs: settings.faqs });
       if (fixed) {
         say(fixed);
         return done();
@@ -186,9 +187,11 @@ export async function simulateTurn(args: {
   }
   const policy = resolveFallbackPolicy(flow.fallback_policy);
   const context = { nodes: args.nodes, vars: state.vars, properties };
+  const customerFlow = usesLeadData(args.nodes);
   const plan = planReply(node, message, {
     ...context,
-    customerFlow: usesLeadData(args.nodes),
+    faqs: settings.faqs,
+    customerFlow,
     aiAnswers: !!policy.ai_answers,
   });
   if (plan.then === "human") return handOff();
@@ -223,7 +226,10 @@ export async function simulateTurn(args: {
     state = { ...state, node_key: null, status: "completed" };
   } else if (action.type === "reprompt") {
     messages.push(
-      ...renderRetry(node, state.reprompts, context, decision.kind === "invalid" ? decision.text : undefined),
+      ...renderRetry(node, state.reprompts, context, {
+        invalidText: decision.kind === "invalid" ? decision.text : undefined,
+        unanswered: customerFlow && isUnanswered(plan, message),
+      }),
     );
   }
   return done();

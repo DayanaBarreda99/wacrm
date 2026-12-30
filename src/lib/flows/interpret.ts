@@ -12,9 +12,12 @@ import {
   priceReply,
   propertySummary,
 } from "@/lib/assistant/offers";
+import { knownAnswer } from "@/lib/assistant/known-answers";
+import type { Faq } from "@/lib/assistant/settings";
 import { asksIfBot, asksPrice, wantsVisit, yesOrNo } from "@/lib/assistant/intent";
 import {
   cleanName,
+  findSchedule,
   isPlausibleName,
   looksLikeQuestion,
   matchTypedOption,
@@ -199,10 +202,25 @@ export function interpretReply(
 export const BOT_TRUTH =
   "Soy un asistente virtual de la inmobiliaria, no una persona. Si prefieres hablar con alguien del equipo, escribe «asesor».";
 
-/** Answers that never need the AI: the truth about the bot, and the price when asked. */
-export function fixedReply(text: string, vars: Vars, properties: Property[]): string | null {
+/** Answers that never need the AI: the truth about the bot, the price when asked, and what the team wrote down. */
+export function fixedReply(
+  text: string,
+  vars: Vars,
+  { properties, faqs }: { properties: Property[]; faqs: Faq[] },
+  { featuresToo = true } = {},
+): string | null {
   if (asksIfBot(text)) return BOT_TRUTH;
-  return asksPrice(text) ? priceReply(text, vars.property_id, properties) : null;
+  if (asksPrice(text)) return priceReply(text, vars.property_id, properties);
+  return knownAnswer(text, { faqs, properties, currentId: vars.property_id, featuresToo });
+}
+
+/** The question "when?" that follows the DNI one; its answer may come in the same message. */
+function scheduleStep(node: NodeLike, nodes: NodeLike[]): CollectInputNodeConfig | null {
+  if (node.node_type !== "collect_input" || node.config.validation !== "dni") return null;
+  const next = nodes.find((n) => n.node_key === node.config.next_node_key);
+  return next?.node_type === "collect_input" && next.config.validation === "schedule"
+    ? (next.config as unknown as CollectInputNodeConfig)
+    : null;
 }
 
 /** Where wanting a visit leads from an open question: the chosen listing, or the menu. */
@@ -242,7 +260,14 @@ export type ReplyPlan =
 export function planReply(
   node: NodeLike,
   message: ParsedInbound,
-  flow: { nodes: NodeLike[]; vars: Vars; properties: Property[]; customerFlow: boolean; aiAnswers: boolean },
+  flow: {
+    nodes: NodeLike[];
+    vars: Vars;
+    properties: Property[];
+    faqs: Faq[];
+    customerFlow: boolean;
+    aiAnswers: boolean;
+  },
 ): ReplyPlan {
   const { nodes, vars, properties } = flow;
   const decision = interpretReply(node, message, properties);
@@ -262,7 +287,10 @@ export function planReply(
     if (asksIfBot(text)) return { then: "answer", say: BOT_TRUTH };
     if (!openAnswer || looksLikeQuestion(text)) {
       const chosen = decision.kind === "advance" ? decision.vars?.property_id : undefined;
-      const say = fixedReply(text, chosen ? { property_id: chosen } : vars, properties);
+      const say = fixedReply(text, chosen ? { property_id: chosen } : vars, flow, {
+        // "¿Tienen casas con piscina?" there describes what they want.
+        featuresToo: field !== "looking_for",
+      });
       if (say && !settled) return { then: "answer", say };
       if (say && node.node_type !== "collect_input") {
         return { then: "advance", decision: decision as Advance, say };
@@ -277,6 +305,23 @@ export function planReply(
     if ((atMenu || node.config.save_to === "full_name") && wantsVisit(text, { explicit: atMenu })) {
       return settle({ visit_intent: true });
     }
+  }
+  const when = scheduleStep(node, nodes);
+  if (when) {
+    const time = findSchedule(text);
+    const patch = time ? { [when.var_key]: time } : undefined;
+    if (decision.kind === "advance" && (time || vars[when.var_key])) {
+      return {
+        then: "advance",
+        decision: { ...decision, next: when.next_node_key, vars: { ...decision.vars, ...patch } },
+      };
+    }
+    // The time came without a number, not with a mistyped one.
+    if (patch && !text.includes("•")) {
+      const missing = `Anoté: {{vars.${when.var_key}}}. Solo me falta tu número de DNI (8 dígitos).`;
+      return { then: "fallback", decision: { kind: "invalid", text: missing }, vars: patch };
+    }
+    if (patch) return settle(patch);
   }
   // "¿Tienen casas con cochera?" does answer "what are you looking for?"
   if (!settled && flow.aiAnswers && field !== "looking_for" && looksLikeQuestion(text)) {
@@ -328,13 +373,25 @@ function leadsToConsent(node: NodeLike, nodes: NodeLike[]): boolean {
   });
 }
 
+const NO_ANSWER = [
+  "Ese dato no lo tengo confirmado y prefiero no inventarlo. Si escribes «asesor», te comunico con una persona que te lo responda.",
+  "Tampoco tengo confirmado ese dato. Escribe «asesor» y te atiende una persona.",
+];
+
+/** A question with no answer on record. A reply with a visit time in it is not one. */
+export function isUnanswered(plan: ReplyPlan, message: ParsedInbound): boolean {
+  const patched = plan.then === "fallback" && plan.vars;
+  return message.kind === "text" && !patched && looksLikeQuestion(message.text);
+}
+
 /** The step again after a reply nobody understood, in other words each time. */
 export function renderRetry(
   node: NodeLike,
   attempt: number,
-  flow: { vars: Vars; properties: Property[] },
-  invalidText?: string,
+  flow: { nodes: NodeLike[]; vars: Vars; properties: Property[] },
+  { invalidText, unanswered }: { invalidText?: string; unanswered?: boolean } = {},
 ): OutgoingMessage[] {
+  if (unanswered) return answerAndRepeat(node, NO_ANSWER[attempt <= 1 ? 0 : 1], flow);
   if (node.node_type === "collect_input" && invalidText) {
     return [{ kind: "text", text: interpolateVars(invalidText, flow.vars) }];
   }

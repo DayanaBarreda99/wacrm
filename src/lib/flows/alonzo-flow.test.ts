@@ -501,3 +501,79 @@ describe("what the client writes instead of tapping", () => {
     expect(h.tables.flow_runs).toHaveLength(1);
   });
 });
+
+describe("ID number and visit time in one message", () => {
+  it("asks for both and accepts both", async () => {
+    await upToDni();
+    expect(last().text).toBe(
+      "Para agendar una visita, por favor déjame tu número de DNI y la fecha y hora que te conviene.",
+    );
+    await say(`${FAKE_DNI}, sábado a las 10 am`);
+    expect(last().text).toContain("• DNI: ••••2010\n• Día y hora: sábado a las 10 am");
+    await tap("Sí, enviar");
+    expect(h.tables.visits[0].requested_text).toBe("sábado a las 10 am");
+    expect(JSON.stringify([h.tables, h.sent])).not.toContain(FAKE_DNI);
+  });
+
+  it.each([
+    [`Mi DNI es ${FAKE_DNI} y el 10 de enero a las 3 pm`, "10 de enero a las 3 pm"],
+    [`${FAKE_DNI} 15 de enero 4pm`, "15 de enero 4pm"],
+    [`${FAKE_DNI}\n15/01/2027 10:00`, "15/01/2027 10:00"],
+    [`${FAKE_DNI} 15-01-2027 10:00`, "15-01-2027 10:00"],
+    [`mañana 5pm, dni ${FAKE_DNI}`, "mañana 5pm"],
+  ])("reads %s", async (text, time) => {
+    await upToDni();
+    await say(text);
+    expect(last().text).toContain("••••2010");
+    expect(last().text).toContain(`Día y hora: ${time}\n`);
+  });
+
+  it("keeps the time when the number comes later or is mistyped", async () => {
+    await upToDni();
+    await say("¿puede ser el sábado a las 10?");
+    expect(last().text).toBe("Anoté: sábado a las 10. Solo me falta tu número de DNI (8 dígitos).");
+    await say("4030201");
+    expect(last().text).toContain("exactamente 8 dígitos");
+    await say(FAKE_DNI);
+    expect(last().text).toContain("sábado a las 10");
+    expect(last().options?.map((o) => o.title)).toContain("Sí, enviar");
+  });
+
+  it("asks when, if only the number came", async () => {
+    await upToDni();
+    await say(FAKE_DNI);
+    expect(last().text).toContain("¿Qué día y a qué hora");
+  });
+});
+
+describe("questions", () => {
+  const upToFit = async () => {
+    h.tables.assistant_settings = [
+      { account_id: "acct", assistant_name: "Alonzo", faqs: [{ question: "¿Se paga alcabala?", answer: "Sí, se paga alcabala." }] },
+    ];
+    h.tables.properties[0].features = "Conexión para terma y tanque de agua\nResidencial privada";
+    await say("hola");
+    await say("Ana");
+    await tap("Casa");
+  };
+
+  it("answers with what the team wrote, without the AI", async () => {
+    await upToFit();
+    await say("hay que pagar alcabala?");
+    expect(last()).toMatchObject({ kind: "buttons", text: "Sí, se paga alcabala." });
+    await say("¿tiene terma?");
+    expect(last().text).toBe("En la información de Casa de prueba figura: conexión para terma y tanque de agua.");
+    expect(h.asked).toBe(0);
+  });
+
+  it("admits what it doesn't know, never inventing, and then hands over", async () => {
+    await upToFit();
+    await say("¿aceptan mascotas?");
+    expect(last().text).toContain("prefiero no inventarlo");
+    expect(last().options).toHaveLength(2);
+    await say("¿cuánto es la alcabala?");
+    expect(last().text).toContain("Tampoco tengo confirmado");
+    await say("¿tiene cochera?");
+    expect(h.tables.flow_runs[0].status).toBe("handed_off");
+  });
+});

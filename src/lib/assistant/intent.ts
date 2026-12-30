@@ -6,7 +6,7 @@
 import { normalizeText } from "./text-match";
 
 /** "ajendar", "vicita", "kiero", "quanto" → one spelling per sound. */
-function fold(text: string): string {
+export function fold(text: string): string {
   return normalizeText(text)
     .replace(/(.)\1+/g, "$1")
     .replace(/qu(?=[ei])/g, "k")
@@ -32,7 +32,7 @@ const NOT_TYPOS = new Set([
   "kuarto", "separado", "perla", "kosta", "verlas", "verlos", "verano", "verde", "piso", "kinto", "kuadro",
 ]);
 
-function oneSlipApart(a: string, b: string): boolean {
+export function oneSlipApart(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false;
   let i = 0;
   while (i < a.length && a[i] === b[i]) i += 1;
@@ -83,7 +83,7 @@ const PRICE =
   /\b(presio|presios|kosto|kostaria)\b|\b(kuanto|a kuanto|en kuanto)( \w+)? (kuesta|vale|sale|es|esta|piden|pide|seria|kostaria|kovran)\b|\bkual es (el|su) valor\b|^(y )?kuanto$/;
 /** About some other amount, or haggling: not a request for the listed price. */
 const OTHER_AMOUNT =
-  /\b(mantenimiento|kuota|kuotas|inisial|separasion|alkiler|kochera|arvitrios|predial|visita|visitas|sita|sitas|reveja\w*|deskuento\w*|negosi\w*|ultimo|menos|mejor presio|vaja\w*|metro|m2)\b/;
+  /\b(alkavala|impuesto|impuestos|gasto|gastos|notari\w*|mantenimiento|kuota|kuotas|inisial|separasion|alkiler|kochera|arvitrios|predial|visita|visitas|sita|sitas|reveja\w*|deskuento\w*|negosi\w*|ultimo|menos|mejor presio|vaja\w*|metro|m2)\b/;
 
 export function asksPrice(text: string): boolean {
   const words = canonical(text);
