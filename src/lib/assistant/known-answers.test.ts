@@ -86,6 +86,40 @@ describe("the flat", () => {
   });
 });
 
+describe("the house", () => {
+  const house = {
+    ...property,
+    features:
+      "5 habitaciones (incluye la de servicio)\nAlcabala: la paga el comprador; es 3% sobre el valor que excede 10 UIT\n" +
+      "Cochera propia para 2 autos adentro; afuera pueden entrar 2 o más\nSe puede comprar con crédito hipotecario\n" +
+      "La separación o inicial depende de cada cliente y su banco\nInscrita en Registros Públicos\nCon vigilancia",
+    bathrooms: 6,
+  } as Property;
+  const about = (text: string) => knownAnswer(text, { faqs, properties: [house] });
+
+  it.each([
+    ["¿quién paga la alcabala?", "la paga el comprador"],
+    ["¿cuánto es la alcabala?", "3%"],
+    ["¿la alcabala la paga el comprador?", "la paga el comprador"],
+    ["¿se paga alcabala?", "Sí, se paga alcabala."],
+    ["¿tiene cochera?", "2 autos"],
+    ["¿cuántos carros entran en la cochera?", "2 autos"],
+    ["¿para cuántos autos es el garaje?", "2 autos"],
+    ["¿cuánto es la cuota inicial?", "depende de cada cliente"],
+    ["¿con cuánto se separa?", "depende de cada cliente"],
+    ["¿está inscrita en registros públicos?", "inscrita"],
+    ["¿tiene vigilancia?", "con vigilancia"],
+    ["¿se puede con crédito hipotecario?", "crédito hipotecario"],
+    ["¿cuántos baños tiene?", "6 baños"],
+    ["¿cuántas habitaciones tiene?", "5 habitaciones"],
+  ])("%s", (text, part) => expect(about(text)).toContain(part));
+
+  it.each(["¿cuánto cuesta la cochera?", "¿quién vigila?", "¿tiene cargas?", "¿la alcabala la paga el vendedor?"])(
+    "doesn't stretch what is written: %s",
+    (text) => expect(about(text)).toBeNull(),
+  );
+});
+
 describe("masking while the DNI is asked for", () => {
   it.each([
     ["40302010 10 de enero 3pm", "••••2010 10 de enero 3pm"],

@@ -8,7 +8,7 @@ import { isPropertyOfferable, type Property } from "@/lib/properties";
 import { fold, oneSlipApart } from "./intent";
 import { factLines, mentioned } from "./offers";
 import type { Faq } from "./settings";
-import { looksLikeQuestion } from "./text-match";
+import { looksLikeQuestion, normalizeText } from "./text-match";
 
 const words = (text: string) => fold(text).split(" ").filter(Boolean).map((w) => w.replace(/s$/, ""));
 const setOf = (text: string) => new Set(words(text));
@@ -19,18 +19,24 @@ const FILLER = setOf(
     "hay haber tiene tienen tendra tener cuenta cuentan incluye incluyen viene trae posee casa propiedad inmueble vivienda " +
     "departamento depa dpto hola buenas buenos dias tardes noches gracias porfa porfavor favor xfa saber quisiera quiero queria " +
     "consulta pregunta duda puede pueden puedes podrias decir decirme dime sabes tambien pago paga pagan pagar cobra cobran debe " +
-    "puedo acepta aceptan admite admiten permite permiten permitido cuesta cuestan vale sale comprar compra adquirir impuesto ubicada ubicado encuentra queda alguna algun algo esa ese eso ahi alli tema dentro",
+    "puedo acepta aceptan admite admiten permite permiten permitido cuesta cuestan vale sale comprar compra adquirir cuota impuesto ubicada ubicado encuentra queda alguna algun algo esa ese eso ahi alli tema dentro entra entran caben cabe",
 );
 /** Change what is being asked: "how much is it?" is not "is it paid?". */
 const ASKING = setOf("cuanto cuantos cuanta cuantas quien quienes cuando donde como cual cuales porque");
-const COUNTING = setOf("cuanto cuantos cuanta cuantas");
+/** Which lines can answer "how much?", "how many?" and "who?". Other question words, none. */
+const ANSWERS: [RegExp, RegExp][] = [
+  [/^cuant[oa]$/, /S\/\s?\d|%|\bdepende|\baños\b/i],
+  [/^cuant[oa]s$/, /\d/],
+  [/^quien(es)?$/, /\bpaga/i],
+];
 /** Too broad to identify a feature by themselves. */
 const BROAD = setOf("agua servicio principal acceso espacio incluye amplia diario");
 const SAME = new Map(
   [["dormitorio", "habitacion"], ["cuarto", "habitacion"], ["habitaciones", "habitacion"], ["condominio", "residencial"],
    ["bano", "sshh"], ["termas", "terma"], ["calentador", "terma"], ["perro", "mascota"],
    ["perrito", "mascota"], ["gato", "mascota"], ["seguridad", "vigilancia"], ["vigilante", "vigilancia"], ["guardian", "vigilancia"],
-   ["hipoteca", "hipotecario"], ["sunarp", "registro"]].map(([a, b]) => [words(a)[0], words(b)[0]]),
+   ["hipoteca", "hipotecario"], ["sunarp", "registro"], ["garaje", "cochera"], ["estacionamiento", "cochera"], ["carro", "auto"], ["vehiculo", "auto"],
+   ["separa", "separacion"], ["separar", "separacion"]].map(([a, b]) => [words(a)[0], words(b)[0]]),
 );
 
 function subject(text: string): string[] {
@@ -61,11 +67,10 @@ function featureAnswer(text: string, property: Property): string | null {
   const own = new Set(subject(`${property.name} ${property.zone ?? ""}`));
   const about = subject(text).filter((w) => !own.has(w));
   if (about.length === 0 || about.every((w) => BROAD.has(w))) return null;
-  const how = asking(text);
-  if (how.some((w) => !COUNTING.has(w))) return null;
+  const how = normalizeText(text).split(" ").filter((w) => words(w).some((f) => ASKING.has(f)));
   const lines = factLines(property).filter((line) => {
     const inLine = subject(line);
-    return about.every((w) => has(inLine, w)) && (how.length === 0 || /^\d|S\/\s?\d/.test(line));
+    return about.every((w) => has(inLine, w)) && how.every((w) => ANSWERS.some(([asked, answer]) => asked.test(w) && answer.test(line)));
   });
   if (lines.length === 0) return null;
   const listed = lines.map((l) => l.replace(/\.$/, "").replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()));
