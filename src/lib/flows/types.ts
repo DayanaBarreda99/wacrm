@@ -36,6 +36,8 @@ export interface SendMessageNodeConfig {
 
 export interface SendButtonsNodeConfig {
   text: string;
+  /** Said instead of repeating `text` when the reply isn't understood. */
+  retry_text?: string;
   /** Optional header / footer lines around the buttons. */
   header_text?: string;
   footer_text?: string;
@@ -118,6 +120,7 @@ export type LeadField = "full_name" | "looking_for" | "zone" | "budget";
  */
 export interface PropertyMenuNodeConfig {
   text: string;
+  retry_text?: string;
   other_label?: string;
   /** A listing was chosen; it is in `vars.property_id`. */
   next_node_key: string;

@@ -134,7 +134,7 @@ describe("the Alonzo template", () => {
   it("asks for consent with the exact approved text and buttons", () => {
     const node = TEMPLATE.nodes.find((n) => n.node_key === "ask_consent")!;
     expect((node.config as { text: string }).text).toBe(
-      "Para agendar tu visita necesito tu DNI. También lo usaremos para revisar tu historial crediticio en una central de riesgo. ¿Estás de acuerdo?",
+      "Para agendar tu visita necesito tu DNI, solo lo usaremos para eso. ¿Estás de acuerdo?",
     );
     const titles = (node.config as { buttons: { title: string }[] }).buttons.map((b) => b.title);
     expect(titles).toEqual(["Sí, acepto", "Hablar con un asesor"]);
@@ -156,11 +156,12 @@ describe("the Alonzo template", () => {
 describe("requesting a visit", () => {
   it("walks the whole conversation and records it", async () => {
     await say("hola");
-    expect(last().text).toContain("asistente virtual");
+    expect(last().text).toBe("¡Hola! Mi nombre es Alonzo, ¿cuál es tu nombre?");
     await say("Me llamo Ana Quispe");
     expect(last().options?.map((o) => o.title)).toEqual(["Casa", "Departamento", "Busco otra cosa"]);
     await tap("Casa");
-    expect(h.sent.slice(-3).map((m) => m.kind)).toEqual(["image", "document", "buttons"]);
+    expect(h.sent.slice(-4).map((m) => m.kind)).toEqual(["text", "image", "document", "buttons"]);
+    expect(h.sent.at(-4)!.text).toBe("¡Un gusto, Ana Quispe! Te dejo la información y fotos de la propiedad");
     await tap("Agendar visita");
     expect(last().text).toBe(CONSENT_TEXT);
     expect(lead()).toMatchObject({ interest: "interested" });
@@ -313,7 +314,8 @@ describe("other paths", () => {
     await say("Ana");
     await tap("Casa");
     await say("¿tiene cochera?");
-    expect(h.sent.slice(-2).map((m) => m.text)).toEqual(["Sí, tiene cochera.", "¿Encaja con lo que buscas?"]);
+    expect(h.sent.slice(-2).map((m) => m.text)).toEqual(["¿Encaja con lo que buscas?", "Sí, tiene cochera."]);
+    expect(last().options?.map((o) => o.title)).toEqual(["Agendar visita", "Busco otra cosa"]);
     await tap("Agendar visita");
     expect(last().text).toBe(CONSENT_TEXT);
     expect(h.asked).toBe(1);
@@ -368,5 +370,134 @@ describe("photos while the DNI is asked for", () => {
   it("assumes the worst when it cannot check", async () => {
     h.failing.add("flow_runs");
     expect(await isAwaitingDni("acct", "ct")).toBe(true);
+  });
+});
+
+describe("what the client writes instead of tapping", () => {
+  const upToFit = async () => {
+    await say("hola");
+    await say("Ana");
+    await tap("Casa");
+  };
+  const texts = () => h.sent.map((m) => m.text);
+
+  it.each(["quiero una cita", "quiero verla", "¿cuándo puedo ir?", "kiero ajendar", "separar una hora", "sí, me gusta"])(
+    "books with «%s»",
+    async (text) => {
+      await upToFit();
+      await say(text);
+      expect(last().text).toBe(CONSENT_TEXT);
+    },
+  );
+
+  it("never says the same thing twice when it doesn't understand", async () => {
+    await upToFit();
+    await say("mmm");
+    await say("ehh");
+    expect(texts().filter((t) => t === "¿Encaja con lo que buscas?")).toHaveLength(1);
+    expect(new Set(texts()).size).toBe(texts().length);
+    expect(last().options).toHaveLength(2);
+    await say("mmm");
+    expect(h.tables.flow_runs[0].status).toBe("handed_off");
+  });
+
+  it("tells the price only when asked, without the AI", async () => {
+    await upToFit();
+    expect(texts().join()).not.toMatch(/precio|S\/|1,000/i);
+    await say("¿cuánto cuesta?");
+    expect(last()).toMatchObject({ kind: "buttons", text: "El precio de Casa de prueba es S/ 1,000." });
+    expect(h.asked).toBe(0);
+    await tap("Agendar visita");
+    expect(last().text).toBe(CONSENT_TEXT);
+  });
+
+  it("keeps the exact consent question above its button", async () => {
+    await upToFit();
+    await tap("Agendar visita");
+    await say("¿cuánto cuesta?");
+    expect(h.sent.at(-2)!.text).toContain("El precio de");
+    expect(last().text).toBe(CONSENT_TEXT);
+  });
+
+  it("gives the right price at the menu, then shows it", async () => {
+    await say("hola");
+    await say("Ana");
+    await say("¿cuánto cuesta el departamento?");
+    expect(texts()).toContain("El precio de Depa de prueba es S/ 1,000.");
+    expect(h.sent.some((m) => m.link === "/p-flat.jpg")).toBe(true);
+  });
+
+  it("does not give the price of another listing", async () => {
+    h.tables.properties[1].pdf_url = null;
+    await say("hola");
+    await say("Ana");
+    await say("¿cuánto cuesta el departamento?");
+    expect(texts().join()).not.toContain("El precio de");
+  });
+
+  it.each(["¿eres un bot?", "¿eres una persona?"])("tells the truth at every step: %s", async (question) => {
+    await say("hola");
+    await say(question);
+    expect(h.sent.at(-2)!.text).toContain("asistente virtual de la inmobiliaria, no una persona");
+    await say("Ana");
+    await tap("Busco otra cosa");
+    await say(question);
+    expect(h.sent.at(-2)!.text).toContain("no una persona");
+    expect(lead().looking_for).toBeUndefined();
+    expect(lead().full_name).toBe("Ana");
+  });
+
+  it("goes straight to booking for someone who arrived wanting a visit", async () => {
+    await say("hola, quiero agendar una visita");
+    await say("Ana");
+    await tap("Casa");
+    expect(texts()).not.toContain("¿Encaja con lo que buscas?");
+    expect(last().text).toBe(CONSENT_TEXT);
+    expect(lead().interest).toBe("interested");
+  });
+
+  it("doesn't take a wish to visit for a name or a search", async () => {
+    await say("hola");
+    await say("me gustaría conocerla");
+    expect(last().text).toContain("tu nombre");
+    await say("Ana");
+    await tap("Busco otra cosa");
+    await say("mejor quiero una cita");
+    expect(lead().looking_for).toBeUndefined();
+    expect(last().options?.map((o) => o.title)).toContain("Casa");
+    await tap("Casa");
+    expect(last().text).toBe(CONSENT_TEXT);
+  });
+
+  it("skips the menu when there is a single listing", async () => {
+    h.tables.properties.pop();
+    await say("hola");
+    await say("Ana");
+    expect(h.sent.slice(-4).map((m) => m.kind)).toEqual(["text", "image", "document", "buttons"]);
+  });
+
+  it("after finishing, still answers the price and books, once per message", async () => {
+    await upToFit();
+    await tap("Busco otra cosa");
+    for (const answer of ["casa", "centro", "poco"]) await say(answer);
+    expect(h.tables.flow_runs[0].status).toBe("completed");
+    const price = { kind: "text" as const, text: "¿cuánto cuesta la casa?", meta_message_id: "late" };
+    expect((await dispatch(price)).consumed).toBe(true);
+    expect(last().text).toBe("El precio de Casa de prueba es S/ 1,000.");
+    const count = h.sent.length;
+    await dispatch(price);
+    expect(h.sent).toHaveLength(count);
+    await say("quiero agendar una visita");
+    expect(h.tables.flow_runs).toHaveLength(2);
+  });
+
+  it("does not start over when a visit is already requested", async () => {
+    await upToDni();
+    await say(FAKE_DNI);
+    await say("sábado a las 10");
+    await tap("Sí, enviar");
+    h.tables.visits[0].status = "pending"; // the column's default
+    expect((await say("¿cuándo puedo ir?")).consumed).toBe(false);
+    expect(h.tables.flow_runs).toHaveLength(1);
   });
 });

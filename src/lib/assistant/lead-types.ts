@@ -1,9 +1,6 @@
 export const LEAD_INTERESTS = ["explorer", "interested", "priority"] as const;
 export type LeadInterest = (typeof LEAD_INTERESTS)[number];
 
-export const CREDIT_STATUSES = ["pending", "in_review", "favorable", "unfavorable"] as const;
-export type CreditStatus = (typeof CREDIT_STATUSES)[number];
-
 export const VISIT_STATUSES = ["pending", "confirmed", "done", "cancelled"] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
 
@@ -17,7 +14,6 @@ export interface LeadProfile {
   zone: string | null;
   budget: string | null;
   interest: LeadInterest;
-  credit_status: CreditStatus;
   consent_at: string | null;
   consent_text: string | null;
   dni_last4: string | null;

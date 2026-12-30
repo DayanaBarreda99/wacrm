@@ -44,14 +44,16 @@ import {
   consentQuestion,
   interpolateOptionalVars,
   interpolateVars,
-  interpretReply,
   propertyMenuShortcut,
   renderNode,
   usesLeadData,
   type OutgoingMessage,
   type ReplyEffect,
-  askAgainText,
-  routeReply,
+  answerAndRepeat,
+  fixedReply,
+  planReply,
+  renderRetry,
+  visitShortcut,
   sideQuestionFocus,
   type ReplyDecision,
 } from "./interpret";
@@ -66,9 +68,10 @@ import {
 } from "@/lib/assistant/leads";
 import { loadProperties, matchAd } from "@/lib/assistant/offers";
 import { loadAssistantSettings } from "@/lib/assistant/settings";
+import { asksIfBot, asksPrice, wantsVisit } from "@/lib/assistant/intent";
 import { normalizeText } from "@/lib/assistant/text-match";
 import { answerSideQuestion } from "@/lib/ai/side-question";
-import { isPropertyOfferable, type Property } from "@/lib/properties";
+import { isPropertyOfferable } from "@/lib/properties";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
@@ -401,7 +404,57 @@ async function isCoolingDown(
     .limit(1);
   if (error) throw new Error(`isCoolingDown failed: ${error.message}`);
   const endedAt = (data as { ended_at: string | null }[] | null)?.[0]?.ended_at;
-  return !!endedAt && Date.now() - Date.parse(endedAt) < hours * 60 * 60 * 1000;
+  if (!endedAt || Date.now() - Date.parse(endedAt) >= hours * 60 * 60 * 1000) return false;
+  if (message.kind !== "text" || !wantsVisit(message.text)) return true;
+  // Now they want a visit. With one already requested, an advisor is on it.
+  const { data: open, error: visitsError } = await db
+    .from("visits")
+    .select("id")
+    .eq("account_id", flow.account_id)
+    .eq("contact_id", contactId)
+    .in("status", ["pending", "confirmed"])
+    .limit(1);
+  if (visitsError) throw new Error(`isCoolingDown failed: ${visitsError.message}`);
+  return !!open?.length;
+}
+
+/** "How much was it?" once the conversation is over still gets its answer. */
+async function answerAfterRun(
+  db: AdminClient,
+  input: DispatchInboundInput,
+): Promise<DispatchInboundResult | null> {
+  const { accountId, contactId, conversationId, message } = input;
+  if (message.kind !== "text" || !(asksIfBot(message.text) || asksPrice(message.text))) return null;
+  const { data: flows } = await db
+    .from("flows")
+    .select("id")
+    .eq("account_id", accountId)
+    .eq("status", "active")
+    .eq("trigger_type", "any_message");
+  const { data: runs } = await db
+    .from("flow_runs")
+    .select("*")
+    .eq("account_id", accountId)
+    .eq("contact_id", contactId)
+    .eq("status", "completed")
+    .in("flow_id", ((flows ?? []) as { id: string }[]).map((f) => f.id))
+    .order("ended_at", { ascending: false })
+    .limit(1);
+  const run = (runs as FlowRunRow[] | null)?.[0];
+  const bot = await isBotPaused(db, conversationId);
+  if (!run || bot.paused || bot.assigned) return null;
+  const text = fixedReply(message.text, run.vars, await loadProperties(db, accountId));
+  if (!text) return null;
+  const done = { consumed: true, flow_run_id: run.id } as const;
+  if (await isDuplicateInbound(db, accountId, contactId, message.meta_message_id)) {
+    return { ...done, outcome: "duplicate_inbound_ignored" };
+  }
+  await logEvent(db, run.id, "reply_received", null, {
+    meta_message_id: message.meta_message_id,
+    reply_kind: "text",
+  });
+  await engineSendText({ accountId, userId: input.userId, conversationId, contactId, text });
+  return { ...done, outcome: "fallback_fired" };
 }
 
 async function findEntryFlow(
@@ -623,6 +676,7 @@ async function deliver(
   run: FlowRunRow,
   node: FlowNodeRow,
   message: OutgoingMessage,
+  aiGenerated?: boolean,
 ): Promise<void> {
   const base = {
     accountId: run.account_id,
@@ -633,7 +687,7 @@ async function deliver(
   const send = () => {
     switch (message.kind) {
       case "text":
-        return engineSendText({ ...base, text: message.text });
+        return engineSendText({ ...base, text: message.text, ...(aiGenerated ? { aiGenerated } : {}) });
       case "media":
         return engineSendMedia({
           ...base,
@@ -991,6 +1045,12 @@ async function advanceFromNodeKey(
       currentKey = cfg.next_node_key;
       continue;
     }
+    const shortcut = visitShortcut(node, run.vars);
+    if (shortcut) {
+      await setVars(db, run, shortcut.vars);
+      currentKey = shortcut.next;
+      continue;
+    }
     if (node.node_type === "send_buttons") {
       // Same failure contract as send_message / send_media /
       // collect_input above: log + fail the run. Previously an
@@ -1269,7 +1329,7 @@ export async function dispatchInboundToFlows(
     // No active run → look for a flow whose entry trigger matches.
     const flow = await findEntryFlow(db, input);
     if (!flow || !flow.entry_node_id) {
-      return { consumed: false, outcome: "no_match" };
+      return (await answerAfterRun(db, input)) ?? { consumed: false, outcome: "no_match" };
     }
     const nodes = await loadAllNodes(db, flow.id);
     return startNewRun(db, flow, input, nodes);
@@ -1308,18 +1368,34 @@ async function handleReplyForActiveRun(
 
   const currentNode = nodes.get(run.current_node_key!)!;
 
-  const properties =
-    currentNode.node_type === "property_menu" ? await loadProperties(db, run.account_id) : [];
-  const decision = interpretReply(currentNode, message, properties);
-
+  const customerFlow = usesLeadData(nodes.values());
+  const properties = customerFlow ? await loadProperties(db, run.account_id) : [];
   const policy = resolveFallbackPolicy(flow.fallback_policy);
-  const route = routeReply(currentNode, message, decision, {
-    customerFlow: usesLeadData(nodes.values()),
+  const allNodes = [...nodes.values()];
+  const context = () => ({ nodes: allNodes, vars: run.vars, properties });
+  const plan = planReply(currentNode, message, {
+    ...context(),
+    customerFlow,
     aiAnswers: !!policy.ai_answers,
   });
+  // Claiming the step makes a repeated delivery harmless.
+  const sameStep = () => claimFallbackTransition(db, run, { reprompt_count: run.reprompt_count });
+  const send = async (messages: OutgoingMessage[], aiGenerated = false) => {
+    try {
+      for (const [i, prompt] of messages.entries()) {
+        await deliver(db, run, currentNode, prompt, aiGenerated && i === 0);
+      }
+    } catch (err) {
+      await logEvent(db, run.id, "error", currentNode.node_key, {
+        reason: "reprompt_send_failed",
+        detail: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
 
   const advance = async (
     decision: Extract<ReplyDecision, { kind: "advance" }>,
+    say?: string,
   ): Promise<DispatchInboundResult> => {
     const vars = decision.vars ? { ...run.vars, ...decision.vars } : run.vars;
     if (!(await claimReplyTransition(db, run, decision.next, decision.vars ? { vars } : {}))) {
@@ -1340,10 +1416,11 @@ async function handleReplyForActiveRun(
         return { consumed: true, flow_run_id: run.id, outcome: failed.outcome };
       }
     }
+    if (say) await send([{ kind: "text", text: say }]);
     const { outcome } = await advanceFromNodeKey(db, run, decision.next, nodes);
     return { consumed: true, flow_run_id: run.id, outcome };
   };
-  if (route === "advance" && decision.kind === "advance") return advance(decision);
+  if (plan.then === "advance") return advance(plan.decision, plan.say);
 
   const giveToPerson = async (reason: string): Promise<DispatchInboundResult> => {
     const claimed = await claimFallbackTransition(db, run, {
@@ -1359,13 +1436,18 @@ async function handleReplyForActiveRun(
   };
 
   // Asking for a person works at every step of a customer flow.
-  if (route === "human") return giveToPerson("asked_for_person");
+  if (plan.then === "human") return giveToPerson("asked_for_person");
 
-  if (route === "question") {
-    // Claimed before and after the AI thinks: a repeated delivery must not
-    // ask it twice, nor may it answer a step the customer already left.
-    const sameStep = () =>
-      claimFallbackTransition(db, run, { reprompt_count: run.reprompt_count });
+  if (plan.then === "answer") {
+    if (!(await sameStep())) return lostReplyRace(db, run, currentNode.node_key);
+    await send(answerAndRepeat(currentNode, plan.say, context()));
+    return { consumed: true, flow_run_id: run.id, outcome: "fallback_fired" };
+  }
+
+  const { decision } = plan;
+  if (plan.then === "question") {
+    // Claimed before and after the AI thinks, so it doesn't answer a step
+    // the customer already left.
     if (!(await sameStep())) return lostReplyRace(db, run, currentNode.node_key);
     const answer = await answerSideQuestion(db, {
       accountId: run.account_id,
@@ -1379,22 +1461,7 @@ async function handleReplyForActiveRun(
       }
       if (answer.kind === "handoff") return giveToPerson("ai_handoff");
       if (!(await sameStep())) return lostReplyRace(db, run, currentNode.node_key);
-      try {
-        await engineSendText({
-          accountId: run.account_id,
-          userId: run.user_id,
-          conversationId: run.conversation_id!,
-          contactId: run.contact_id!,
-          text: answer.text,
-          aiGenerated: true,
-        });
-        await resendStep(db, run, currentNode, properties, askAgainText(currentNode));
-      } catch (err) {
-        await logEvent(db, run.id, "error", currentNode.node_key, {
-          reason: "ai_answer_send_failed",
-          detail: err instanceof Error ? err.message : String(err),
-        });
-      }
+      await send(answerAndRepeat(currentNode, answer.text, context()), true);
       return { consumed: true, flow_run_id: run.id, outcome: "fallback_fired" };
     }
     // No AI: an open question like "which area?" takes the words as given.
@@ -1402,6 +1469,7 @@ async function handleReplyForActiveRun(
   }
 
   // No match → fallback. Apply the policy.
+  if (plan.then === "fallback" && plan.vars) await setVars(db, run, plan.vars);
   const newReprompts = run.reprompt_count + 1;
   const action = decideFallback({ policy, reprompt_count: newReprompts });
   if (action.type === "ignore") {
@@ -1433,25 +1501,17 @@ async function handleReplyForActiveRun(
     reprompt_count: newReprompts,
   });
   if (action.type === "reprompt") {
-    // Re-send the same prompt. Same node, no current_node_key change.
-    // The interactive helpers interpolate run.vars themselves, so a
-    // reprompt renders the same text the original prompt did. A send
-    // failure here is logged but does not end the run — the customer
-    // still has the original prompt on screen and can retry.
-    try {
-      await resendStep(
-        db,
-        run,
+    // Same node, no current_node_key change. A send failure is logged but
+    // does not end the run: the customer still has the original prompt on
+    // screen and can retry.
+    await send(
+      renderRetry(
         currentNode,
-        properties,
+        newReprompts,
+        context(),
         decision.kind === "invalid" ? decision.text : undefined,
-      );
-    } catch (err) {
-      await logEvent(db, run.id, "error", currentNode.node_key, {
-        reason: "reprompt_send_failed",
-        detail: err instanceof Error ? err.message : String(err),
-      });
-    }
+      ),
+    );
     return { consumed: true, flow_run_id: run.id, outcome: "fallback_fired" };
   }
   if (action.type === "handoff") {
@@ -1462,36 +1522,6 @@ async function handleReplyForActiveRun(
     return { consumed: true, flow_run_id: run.id, outcome: "handed_off" };
   }
   return { consumed: true, flow_run_id: run.id, outcome: "completed" };
-}
-
-async function resendStep(
-  db: AdminClient,
-  run: FlowRunRow,
-  node: FlowNodeRow,
-  properties: Property[],
-  /** Replaces a `collect_input` prompt. */
-  text?: string,
-): Promise<void> {
-  if (node.node_type === "send_buttons") {
-    await sendButtonsAndSuspend(db, run, node);
-  } else if (node.node_type === "send_list") {
-    await sendListAndSuspend(db, run, node);
-  } else if (node.node_type === "collect_input") {
-    await engineSendText({
-      accountId: run.account_id,
-      userId: run.user_id,
-      conversationId: run.conversation_id!,
-      contactId: run.contact_id!,
-      text: interpolateVars(
-        text || (node.config as unknown as CollectInputNodeConfig).prompt_text,
-        run.vars,
-      ),
-    });
-  } else {
-    for (const prompt of renderNode(node, run.vars, properties)) {
-      await deliver(db, run, node, prompt);
-    }
-  }
 }
 
 async function claimFallbackTransition(
@@ -1549,7 +1579,8 @@ async function startingVars(
   const fromAd = matchAd(input.ad, properties.filter(isPropertyOfferable));
   return {
     assistant_name: settings.assistant_name,
-    ...(lead?.full_name ? { name: lead.full_name } : {}),
+    ...(lead?.full_name ? { name: lead.full_name, returning: true } : {}),
+    ...(input.message.kind === "text" && wantsVisit(input.message.text) ? { visit_intent: true } : {}),
     ...(fromAd ? { ad_property_id: fromAd.id } : {}),
   };
 }

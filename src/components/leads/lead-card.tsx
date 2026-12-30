@@ -20,7 +20,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
 import { maskedDni } from '@/lib/assistant/dni';
 import {
-  CREDIT_STATUSES,
   LEAD_INTERESTS,
   type LeadProfile,
   type Visit,
@@ -29,7 +28,7 @@ import { createClient } from '@/lib/supabase/client';
 
 type Editable = Pick<
   LeadProfile,
-  'full_name' | 'property_id' | 'looking_for' | 'zone' | 'budget' | 'interest' | 'credit_status'
+  'full_name' | 'property_id' | 'looking_for' | 'zone' | 'budget' | 'interest'
 >;
 
 const EMPTY: Editable = {
@@ -39,7 +38,6 @@ const EMPTY: Editable = {
   zone: null,
   budget: null,
   interest: 'explorer',
-  credit_status: 'pending',
 };
 const NO_PROPERTY = 'none';
 
@@ -175,7 +173,7 @@ export function LeadCard({
     </div>
   );
   const choice = (
-    key: 'interest' | 'credit_status' | 'property_id',
+    key: 'interest' | 'property_id',
     options: { value: string; label: string }[],
   ) => (
     <div className="space-y-1" key={key}>
@@ -268,7 +266,6 @@ export function LeadCard({
       ])}
       {(['looking_for', 'zone', 'budget'] as const).map(textField)}
       {choice('interest', LEAD_INTERESTS.map((v) => ({ value: v, label: t(`interests.${v}`) })))}
-      {choice('credit_status', CREDIT_STATUSES.map((v) => ({ value: v, label: t(`credit.${v}`) })))}
 
       {canEdit && Object.keys(draft).length > 0 ? (
         <Button size="sm" className="w-full" disabled={saving} onClick={() => void save()}>

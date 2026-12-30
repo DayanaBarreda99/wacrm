@@ -7,7 +7,7 @@ import type { FlowTemplateNode } from "./templates";
  * CONSENT_TEXT was given by the business word for word.
  */
 export const CONSENT_TEXT =
-  "Para agendar tu visita necesito tu DNI. También lo usaremos para revisar tu historial crediticio en una central de riesgo. ¿Estás de acuerdo?";
+  "Para agendar tu visita necesito tu DNI, solo lo usaremos para eso. ¿Estás de acuerdo?";
 
 export const ALONZO_NODES: FlowTemplateNode[] = [
   { node_key: "start", node_type: "start", config: { next_node_key: "known_client" } },
@@ -26,7 +26,7 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
     node_key: "greet_back",
     node_type: "send_message",
     config: {
-      text: "¡Hola de nuevo, {{vars.name}}! 👋 Soy {{vars.assistant_name}}, el asistente virtual de la inmobiliaria.",
+      text: "¡Hola de nuevo, {{vars.name}}!",
       next_node_key: "choose_property",
     },
   },
@@ -34,8 +34,7 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
     node_key: "ask_name",
     node_type: "collect_input",
     config: {
-      prompt_text:
-        "¡Hola! 👋 Soy {{vars.assistant_name}}, el asistente virtual de la inmobiliaria. ¿Cómo te llamas?",
+      prompt_text: "¡Hola! Mi nombre es {{vars.assistant_name}}, ¿cuál es tu nombre?",
       var_key: "name",
       save_to: "full_name",
       invalid_text: "¿Me dices tu nombre, por favor? Por ejemplo: Ana Quispe.",
@@ -46,9 +45,10 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
     node_key: "choose_property",
     node_type: "property_menu",
     config: {
-      text: "{{vars.name}}, ¿qué te gustaría ver?",
+      text: "¿Qué propiedad te gustaría ver?",
+      retry_text: "¿Cuál de estas te interesa?",
       other_label: "Busco otra cosa",
-      next_node_key: "show_property",
+      next_node_key: "is_returning",
       other_next: "ask_looking_for",
       none_next: "no_properties",
     },
@@ -60,6 +60,30 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
       text: "Por ahora no tengo una propiedad lista para mostrarte, pero puedo anotar lo que buscas.",
       next_node_key: "ask_looking_for",
     },
+  },
+  {
+    node_key: "is_returning",
+    node_type: "condition",
+    config: {
+      subject: "var",
+      subject_key: "returning",
+      operator: "present",
+      true_next: "intro_back",
+      false_next: "intro_property",
+    },
+  },
+  {
+    node_key: "intro_property",
+    node_type: "send_message",
+    config: {
+      text: "¡Un gusto, {{vars.name}}! Te dejo la información y fotos de la propiedad",
+      next_node_key: "show_property",
+    },
+  },
+  {
+    node_key: "intro_back",
+    node_type: "send_message",
+    config: { text: "Te dejo la información y fotos de la propiedad", next_node_key: "show_property" },
   },
   {
     node_key: "show_property",
@@ -83,6 +107,7 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
     node_type: "send_buttons",
     config: {
       text: "¿Encaja con lo que buscas?",
+      retry_text: "¿Te gustaría agendar una visita o prefieres que busquemos otra cosa?",
       buttons: [
         { reply_id: "visit", title: "Agendar visita", next_node_key: "mark_interested" },
         { reply_id: "other", title: "Busco otra cosa", next_node_key: "ask_looking_for" },
@@ -137,6 +162,7 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
     node_type: "send_buttons",
     config: {
       text: "Este es el resumen de tu solicitud:\n\n• Propiedad: {{vars.property_name}}\n• Nombre: {{vars.name}}\n• DNI: {{vars.dni}}\n• Día y hora: {{vars.visit_time}}\n\n¿Está todo bien?",
+      retry_text: "¿Envío tu solicitud de visita o quieres cambiar el horario?",
       buttons: [
         { reply_id: "confirm", title: "Sí, enviar", next_node_key: "request_visit" },
         { reply_id: "change", title: "Cambiar horario", next_node_key: "ask_visit_time" },

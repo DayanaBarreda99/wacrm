@@ -54,10 +54,13 @@ describe("offers", () => {
     expect(matchAd(null, [HOUSE, FLAT])).toBeNull();
   });
 
-  it("keeps the caption within the limit and never invents a price", () => {
+  it("keeps the caption within the limit and never shows or invents a price", () => {
+    const menu = buildPropertyMenu([HOUSE, FLAT, property({ id: "x", name: "Otra" })]);
     const long = property({ features: Array(200).fill("Una línea cualquiera").join("\n") });
     expect(propertySummary(long).length).toBeLessThanOrEqual(1024);
     expect(propertySummary(HOUSE)).toContain("1 baño");
+    expect(propertySummary(HOUSE)).not.toMatch(/precio|1,000/i);
+    expect(JSON.stringify(menu)).not.toContain("1,000");
     expect(propertyKnowledge([property({ price: null })])[0]).toContain("SIN DEFINIR");
   });
 });

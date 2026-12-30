@@ -3,7 +3,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { encrypt } from "@/lib/whatsapp/encryption";
 import { isValidDni, maskDni } from "./dni";
 import {
-  CREDIT_STATUSES,
   LEAD_INTERESTS,
   isDniExpired,
   type LeadInterest,
@@ -190,8 +189,6 @@ export function parseLeadPatch(raw: unknown): Partial<LeadProfile> | null {
       if (value !== null && typeof value !== "string") return null;
       patch[key] = value || null;
     } else if (key === "interest" && (LEAD_INTERESTS as readonly unknown[]).includes(value)) {
-      patch[key] = value;
-    } else if (key === "credit_status" && (CREDIT_STATUSES as readonly unknown[]).includes(value)) {
       patch[key] = value;
     } else {
       return null;

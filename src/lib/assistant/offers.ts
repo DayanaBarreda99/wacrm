@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { formatCurrency } from "@/lib/currency";
-import type { Property, PropertyKind } from "@/lib/properties";
+import { isPropertyOfferable, type Property, type PropertyKind } from "@/lib/properties";
 import { normalizeText } from "./text-match";
 
 const KIND_LABEL: Record<PropertyKind, string> = { house: "Casa", apartment: "Departamento" };
@@ -67,10 +66,7 @@ export function buildPropertyMenu(
       : {
           id: `${PROPERTY_REPLY_PREFIX}${property.id}`,
           title: clip(property.name, MAX_ROW_TITLE),
-          description: clip(
-            [property.zone, formatPrice(property)].filter(Boolean).join(" · "),
-            MAX_ROW_DESCRIPTION,
-          ),
+          description: clip(property.zone ?? "", MAX_ROW_DESCRIPTION) || undefined,
         },
   );
   options.push({ id: OTHER_REPLY_ID, title: clip(otherLabel, MAX_BUTTON_TITLE) });
@@ -105,6 +101,20 @@ export function matchPropertyReply(
   return mentioned(text, offerable);
 }
 
+/** As it is written in Peru, whatever the panel's language. */
+function formatAmount(amount: number, currency: string): string {
+  return new Intl.NumberFormat("es-PE", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })
+    .format(amount)
+    .replace(/^\$/, currency === "USD" ? "US$" : "$")
+    .replace(/\u00a0/g, " ");
+}
+
 /** The listing an ad is about. Only when it is unmistakable. */
 export function matchAd(
   ad: { headline?: string; body?: string } | null | undefined,
@@ -115,7 +125,7 @@ export function matchAd(
 }
 
 export function formatPrice(property: Pick<Property, "price" | "currency">): string | null {
-  return property.price ? formatCurrency(Number(property.price), property.currency) : null;
+  return property.price ? formatAmount(Number(property.price), property.currency) : null;
 }
 
 function facts(property: Property): string {
@@ -136,13 +146,33 @@ function featureLines(property: Property): string[] {
     .filter(Boolean);
 }
 
-/** The photo caption. Whole feature lines only, within WhatsApp's limit. */
+/**
+ * The answer to "how much?", or `null` when it isn't clear which listing or
+ * it can't be offered: never the price of a different one.
+ */
+export function priceReply(
+  text: string,
+  currentId: unknown,
+  properties: Property[],
+): string | null {
+  const typed = ` ${normalizeText(text)} `;
+  const offerable = properties.filter(isPropertyOfferable);
+  const kinds = (Object.keys(KIND_WORDS) as PropertyKind[]).filter((k) => KIND_WORDS[k].test(typed));
+  const current =
+    offerable.find((p) => p.id === currentId) ?? (offerable.length === 1 ? offerable[0] : null);
+  const property =
+    mentioned(text, properties) ??
+    (current && kinds.every((kind) => kind === current.kind) ? current : null);
+  if (!property || !isPropertyOfferable(property)) return null;
+  return `El precio de ${property.name} es ${formatPrice(property)}.`;
+}
+
+/** The photo caption, without the price: that is told when asked. Whole feature lines only, within WhatsApp's limit. */
 export function propertySummary(property: Property): string {
   const head = [
     `*${property.name}*`,
     property.zone && `📍 ${property.zone}`,
     facts(property),
-    formatPrice(property) && `Precio: ${formatPrice(property)}`,
   ].filter(Boolean) as string[];
   let summary = head.join("\n");
   let first = true;

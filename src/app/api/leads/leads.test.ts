@@ -121,8 +121,8 @@ describe('expired DNI cleanup', () => {
 describe('editing the record', () => {
   it('saves what an advisor may edit', async () => {
     as('luis', 'agent')
-    expect((await patch({ zone: ' Centro ', interest: 'priority', credit_status: 'favorable', property_id: 'p1' })).status).toBe(200)
-    expect(h.tables.lead_profiles[0]).toMatchObject({ zone: 'Centro', interest: 'priority', credit_status: 'favorable' })
+    expect((await patch({ zone: ' Centro ', interest: 'priority', property_id: 'p1' })).status).toBe(200)
+    expect(h.tables.lead_profiles[0]).toMatchObject({ zone: 'Centro', interest: 'priority' })
   })
 
   it('masks a DNI typed into a text field', async () => {
@@ -131,7 +131,7 @@ describe('editing the record', () => {
   })
 
   it.each([
-    { consent_at: ago(0) }, { dni_last4: '1111' }, { account_id: 'other' }, { interest: 'x' },
+    { consent_at: ago(0) }, { dni_last4: '1111' }, { account_id: 'other' }, { interest: 'x' }, { credit_status: 'favorable' },
     { zone: 5 }, { property_id: 'p2' }, {}, null, [],
   ])('refuses %o', async (body) => {
     const before = structuredClone(h.tables.lead_profiles)

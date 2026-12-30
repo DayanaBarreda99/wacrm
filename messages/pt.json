@@ -2632,7 +2632,8 @@
         "invalid_text": "Se a resposta não for válida",
         "other_label": "Opção “outra coisa”",
         "pdf_caption": "Texto que acompanha o PDF",
-        "button": "Botão {number}"
+        "button": "Botão {number}",
+        "retry_text": "Se responder outra coisa"
       },
       "faqs": "Perguntas frequentes",
       "faqsHint": "A IA responde só com isto e com os dados dos imóveis.",
@@ -2671,7 +2672,9 @@
         "ask_looking_for": "O que procura",
         "ask_zone": "Região",
         "ask_budget": "Orçamento",
-        "search_saved": "Busca salva"
+        "search_saved": "Busca salva",
+        "intro_property": "Apresentar o imóvel",
+        "intro_back": "Apresentar a cliente conhecido"
       }
     },
     "testChat": {
@@ -3346,19 +3349,12 @@
       "looking_for": "O que procura",
       "zone": "Região",
       "budget": "Orçamento",
-      "interest": "Interesse",
-      "credit_status": "Resultado da avaliação de crédito"
+      "interest": "Interesse"
     },
     "interests": {
       "explorer": "Explorador",
       "interested": "Interessado",
       "priority": "Prioritário"
-    },
-    "credit": {
-      "pending": "Não avaliado",
-      "in_review": "Em análise",
-      "favorable": "Favorável",
-      "unfavorable": "Desfavorável"
     },
     "noAdvisor": "Não atribuído",
     "unknownAdvisor": "Corretor",

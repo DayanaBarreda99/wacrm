@@ -63,9 +63,13 @@ const TEXT_FIELDS: Record<string, Omit<StepField, "value">[]> = {
     { key: "prompt_text", max: 1024 },
     { key: "invalid_text", max: 1024 },
   ],
-  send_buttons: [{ key: "text", max: 1024 }],
+  send_buttons: [
+    { key: "text", max: 1024 },
+    { key: "retry_text", max: 1024 },
+  ],
   property_menu: [
     { key: "text", max: 1024 },
+    { key: "retry_text", max: 1024 },
     { key: "other_label", max: 20 },
   ],
   send_property: [{ key: "pdf_caption", max: 1024, optional: true }],
@@ -79,7 +83,7 @@ interface Button {
 /** The words of a step a person may change without touching how it works. */
 export function stepFields(node: Pick<AssistantFlowNode, "node_type" | "config">): StepField[] {
   const fields = (TEXT_FIELDS[node.node_type] ?? [])
-    .filter((f) => f.key !== "invalid_text" || node.config.invalid_text)
+    .filter((f) => !["invalid_text", "retry_text"].includes(f.key) || node.config[f.key])
     .map((f) => ({ ...f, value: String(node.config[f.key] ?? "") }));
   const buttons = node.node_type === "send_buttons" ? (node.config.buttons as Button[]) : [];
   return [

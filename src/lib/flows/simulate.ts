@@ -1,18 +1,20 @@
 import type { SideAnswer } from "@/lib/ai/side-question";
 import { handoffMessage, type AssistantSettings } from "@/lib/assistant/settings";
+import { wantsVisit } from "@/lib/assistant/intent";
 import { normalizeText } from "@/lib/assistant/text-match";
 import type { Property } from "@/lib/properties";
 import { RESTART_WORDS, evaluateConditionPredicate } from "./engine";
 import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import {
-  askAgainText,
-  interpolateVars,
-  interpretReply,
+  answerAndRepeat,
+  fixedReply,
+  planReply,
   propertyMenuShortcut,
   renderNode,
-  routeReply,
+  renderRetry,
   sideQuestionFocus,
   usesLeadData,
+  visitShortcut,
   type OutgoingMessage,
 } from "./interpret";
 import type { ConditionNodeConfig, HandoffNodeConfig, ParsedInbound } from "./types";
@@ -90,6 +92,12 @@ export async function simulateTurn(args: {
       const node = nodes.get(key);
       if (!node) break;
       const cfg = node.config;
+      const booked = visitShortcut(node, state.vars);
+      if (booked) {
+        Object.assign(state.vars, booked.vars);
+        key = booked.next;
+        continue;
+      }
       switch (node.node_type) {
         case "condition": {
           const condition = cfg as unknown as ConditionNodeConfig;
@@ -151,8 +159,15 @@ export async function simulateTurn(args: {
     return done();
   }
   if (state.status === "completed") {
-    const restarts = message.kind === "text" && RESTART_WORDS.has(normalizeText(message.text));
+    const text = message.kind === "text" ? message.text : "";
+    const visit = wantsVisit(text);
+    const restarts = RESTART_WORDS.has(normalizeText(text)) || (visit && !state.vars.visit_time);
     if (args.state && !restarts) {
+      const fixed = fixedReply(text, state.vars, properties);
+      if (fixed) {
+        say(fixed);
+        return done();
+      }
       const reply = await answer("");
       if (reply.kind === "handoff") return handOff();
       if (reply.kind === "answer") say(reply.text);
@@ -160,7 +175,7 @@ export async function simulateTurn(args: {
       return done();
     }
     const name = state.vars.name;
-    state.vars = { assistant_name: settings.assistant_name, ...(name ? { name } : {}) };
+    state.vars = { assistant_name: settings.assistant_name, ...(name ? { name, returning: true } : {}), ...(visit ? { visit_intent: true } : {}) };
     return walk(flow.entry_node_id);
   }
 
@@ -169,35 +184,37 @@ export async function simulateTurn(args: {
     events.push("error");
     return done();
   }
-  const decision = interpretReply(node, message, properties);
   const policy = resolveFallbackPolicy(flow.fallback_policy);
-  const route = routeReply(node, message, decision, {
+  const context = { nodes: args.nodes, vars: state.vars, properties };
+  const plan = planReply(node, message, {
+    ...context,
     customerFlow: usesLeadData(args.nodes),
     aiAnswers: !!policy.ai_answers,
   });
-  const repeat = (text?: string) => {
-    if (text && node.node_type === "collect_input") say(interpolateVars(text, state.vars));
-    else messages.push(...renderNode(node, state.vars, properties));
-  };
-
-  if (route === "human") return handOff();
-  if (route === "question") {
+  if (plan.then === "human") return handOff();
+  if (plan.then === "answer") {
+    messages.push(...answerAndRepeat(node, plan.say, context));
+    return done();
+  }
+  const { decision } = plan;
+  if (plan.then === "question") {
     const reply = await answer(sideQuestionFocus(state.vars));
     if (reply.kind === "handoff") return handOff();
     if (reply.kind === "answer") {
-      say(reply.text);
+      messages.push(...answerAndRepeat(node, reply.text, context));
       events.push("ai");
-      repeat(askAgainText(node));
       return done();
     }
     events.push("no_ai");
   }
+  if (plan.then === "advance" && plan.say) say(plan.say);
   if (decision.kind === "advance") {
     Object.assign(state.vars, decision.vars);
     if (decision.effect) events.push(decision.effect.type === "save_dni" ? "dni" : "record");
     return walk(decision.next);
   }
 
+  if (plan.then === "fallback") Object.assign(state.vars, plan.vars);
   state.reprompts += 1;
   const action = decideFallback({ policy, reprompt_count: state.reprompts });
   if (action.type === "handoff") return handOff();
@@ -205,7 +222,9 @@ export async function simulateTurn(args: {
     events.push("ended");
     state = { ...state, node_key: null, status: "completed" };
   } else if (action.type === "reprompt") {
-    repeat(decision.kind === "invalid" ? decision.text : undefined);
+    messages.push(
+      ...renderRetry(node, state.reprompts, context, decision.kind === "invalid" ? decision.text : undefined),
+    );
   }
   return done();
 }

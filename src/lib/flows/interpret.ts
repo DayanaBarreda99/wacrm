@@ -9,8 +9,10 @@ import {
   DEFAULT_OTHER_LABEL,
   buildPropertyMenu,
   matchPropertyReply,
+  priceReply,
   propertySummary,
 } from "@/lib/assistant/offers";
+import { asksIfBot, asksPrice, wantsVisit, yesOrNo } from "@/lib/assistant/intent";
 import {
   cleanName,
   isPlausibleName,
@@ -75,6 +77,24 @@ export type ReplyDecision =
 
 const UNKNOWN: ReplyDecision = { kind: "unknown" };
 
+/** The button that books a visit, recognised by its own words. */
+function visitOption(node: NodeLike) {
+  if (node.node_type !== "send_buttons") return undefined;
+  return optionsOf(node).find((o) => wantsVisit(o.title));
+}
+
+function matchTyped(node: NodeLike, text: string): string | undefined {
+  const options = optionsOf(node);
+  const visit = visitOption(node);
+  if (visit && wantsVisit(text)) return visit.next_node_key;
+  const typed = matchTypedOption(text, options);
+  if (typed || !visit || options.length !== 2) return typed?.next_node_key;
+  // "Does it fit?" with two ways out: yes books, no looks for something else.
+  const answer = yesOrNo(text);
+  if (answer === "yes") return visit.next_node_key;
+  return answer === "no" ? options.find((o) => o !== visit)?.next_node_key : undefined;
+}
+
 function optionsOf(node: NodeLike): { title: string; next_node_key: string }[] {
   if (node.node_type === "send_buttons") {
     return (node.config as unknown as SendButtonsNodeConfig).buttons ?? [];
@@ -129,7 +149,7 @@ function interpretAnswer(cfg: CollectInputNodeConfig, message: ParsedInbound): R
   }
   if (cfg.save_to === "full_name") {
     const name = cleanName(text);
-    if (!isPlausibleName(name)) return { kind: "invalid", text: cfg.invalid_text };
+    if (!isPlausibleName(name) || wantsVisit(text)) return { kind: "invalid", text: cfg.invalid_text };
     return advance(name, { type: "save_lead", field: "full_name", value: name });
   }
   if (cfg.save_to) {
@@ -150,7 +170,7 @@ export function interpretReply(
       const next =
         message.kind === "interactive_reply"
           ? matchReplyId(node, message.reply_id)
-          : matchTypedOption(message.text, optionsOf(node))?.next_node_key;
+          : matchTyped(node, message.text);
       return next ? { kind: "advance", next } : UNKNOWN;
     }
     case "property_menu": {
@@ -176,41 +196,160 @@ export function interpretReply(
   }
 }
 
+export const BOT_TRUTH =
+  "Soy un asistente virtual de la inmobiliaria, no una persona. Si prefieres hablar con alguien del equipo, escribe «asesor».";
+
+/** Answers that never need the AI: the truth about the bot, and the price when asked. */
+export function fixedReply(text: string, vars: Vars, properties: Property[]): string | null {
+  if (asksIfBot(text)) return BOT_TRUTH;
+  return asksPrice(text) ? priceReply(text, vars.property_id, properties) : null;
+}
+
+/** Where wanting a visit leads from an open question: the chosen listing, or the menu. */
+function visitTarget(nodes: NodeLike[], vars: Vars, properties: Property[]): string | null {
+  if (offeredProperty(vars, properties)) {
+    for (const node of nodes) {
+      const option = visitOption(node);
+      if (option) return option.next_node_key;
+    }
+  }
+  if (!properties.some(isPropertyOfferable)) return null;
+  return nodes.find((n) => n.node_type === "property_menu")?.node_key ?? null;
+}
+
+/** Someone who already asked for a visit isn't asked whether they'd like one. */
+export function visitShortcut(node: NodeLike, vars: Vars): { next: string; vars: Vars } | null {
+  const option = vars.visit_intent ? visitOption(node) : undefined;
+  return option ? { next: option.next_node_key, vars: { visit_intent: null } } : null;
+}
+
+type Advance = Extract<ReplyDecision, { kind: "advance" }>;
+
+export type ReplyPlan =
+  | { then: "advance"; decision: Advance; say?: string }
+  /** Answer and stay on the step. */
+  | { then: "answer"; say: string }
+  | { then: "human" }
+  /** For the AI; without it, take `decision` as it is. */
+  | { then: "question"; decision: ReplyDecision }
+  | { then: "fallback"; decision: ReplyDecision; vars?: Vars };
+
 /**
- * What to do with a reply once interpreted. "What are you looking for?",
- * "which area?" and "what budget?" accept any words, so a question or a
+ * What to do with a reply. "What are you looking for?", "which area?" and
+ * "what budget?" accept any words, so a question, a wish to visit or a
  * request for a person has to be told apart from an answer there.
  */
-export function routeReply(
+export function planReply(
   node: NodeLike,
   message: ParsedInbound,
-  decision: ReplyDecision,
-  flow: { customerFlow: boolean; aiAnswers: boolean },
-): "advance" | "human" | "question" | "fallback" {
+  flow: { nodes: NodeLike[]; vars: Vars; properties: Property[]; customerFlow: boolean; aiAnswers: boolean },
+): ReplyPlan {
+  const { nodes, vars, properties } = flow;
+  const decision = interpretReply(node, message, properties);
+  const settle = (patch?: Vars): ReplyPlan =>
+    decision.kind === "advance"
+      ? { then: "advance", decision: patch ? { ...decision, vars: { ...decision.vars, ...patch } } : decision }
+      : { then: "fallback", decision, vars: patch };
+  if (message.kind !== "text") return settle();
+  const { text } = message;
+
   const field =
     decision.kind === "advance" && decision.effect?.type === "save_lead" ? decision.effect.field : null;
   const openAnswer = field !== null && field !== "full_name";
-  if (decision.kind === "advance" && !openAnswer) return "advance";
-  if (message.kind === "text") {
-    if (flow.customerFlow && wantsHuman(message.text)) return "human";
-    // "¿Tienen casas con cochera?" does answer "what are you looking for?"
-    if (flow.aiAnswers && field !== "looking_for" && looksLikeQuestion(message.text)) return "question";
+  const settled = decision.kind === "advance" && !openAnswer;
+
+  if (flow.customerFlow) {
+    if (asksIfBot(text)) return { then: "answer", say: BOT_TRUTH };
+    if (!openAnswer || looksLikeQuestion(text)) {
+      const chosen = decision.kind === "advance" ? decision.vars?.property_id : undefined;
+      const say = fixedReply(text, chosen ? { property_id: chosen } : vars, properties);
+      if (say && !settled) return { then: "answer", say };
+      if (say && node.node_type !== "collect_input") {
+        return { then: "advance", decision: decision as Advance, say };
+      }
+    }
+    if (!settled && wantsHuman(text)) return { then: "human" };
+    if (openAnswer && wantsVisit(text)) {
+      const next = visitTarget(nodes, vars, properties);
+      if (next) return { then: "advance", decision: { kind: "advance", next, vars: { visit_intent: true } } };
+    }
+    const atMenu = node.node_type === "property_menu";
+    if ((atMenu || node.config.save_to === "full_name") && wantsVisit(text, { explicit: atMenu })) {
+      return settle({ visit_intent: true });
+    }
   }
-  return decision.kind === "advance" ? "advance" : "fallback";
+  // "¿Tienen casas con cochera?" does answer "what are you looking for?"
+  if (!settled && flow.aiAnswers && field !== "looking_for" && looksLikeQuestion(text)) {
+    return { then: "question", decision };
+  }
+  return settle();
 }
 
-/** The text that asks a `collect_input` step again after a side question. */
-export function askAgainText(node: NodeLike): string {
-  const cfg = node.config as unknown as CollectInputNodeConfig;
-  // The name step opens with the greeting; don't greet twice.
-  return (cfg.save_to === "full_name" && cfg.invalid_text) || cfg.prompt_text;
+/**
+ * An answer to a side question, then the step again. Buttons travel under
+ * the answer itself, so their question isn't repeated; the consent question
+ * is the exception, because its button accepts exactly that text.
+ */
+export function answerAndRepeat(
+  node: NodeLike,
+  answer: string,
+  flow: { nodes: NodeLike[]; vars: Vars; properties: Property[] },
+): OutgoingMessage[] {
+  if (node.node_type === "collect_input") {
+    const cfg = node.config as unknown as CollectInputNodeConfig;
+    // The name step opens with the greeting; don't greet twice.
+    const again = (cfg.save_to === "full_name" && cfg.invalid_text) || cfg.prompt_text;
+    return [
+      { kind: "text", text: answer },
+      { kind: "text", text: interpolateVars(again, flow.vars) },
+    ];
+  }
+  const step = renderNode(node, flow.vars, flow.properties);
+  const [first] = step;
+  if (
+    step.length === 1 &&
+    (first.kind === "buttons" || first.kind === "list") &&
+    answer.length <= MAX_BODY &&
+    !leadsToConsent(node, flow.nodes)
+  ) {
+    return [{ ...first, text: answer, header: undefined, footer: undefined }];
+  }
+  return [{ kind: "text", text: answer }, ...step];
+}
+
+const MAX_BODY = 1024;
+const SECOND_RETRY =
+  "No te entendí bien. Toca una de estas opciones o escribe «asesor» para hablar con una persona.";
+
+function leadsToConsent(node: NodeLike, nodes: NodeLike[]): boolean {
+  return optionsOf(node).some((option) => {
+    const next = nodes.find((n) => n.node_key === option.next_node_key);
+    return next?.node_type === "lead_action" && next.config.action === "save_consent";
+  });
+}
+
+/** The step again after a reply nobody understood, in other words each time. */
+export function renderRetry(
+  node: NodeLike,
+  attempt: number,
+  flow: { vars: Vars; properties: Property[] },
+  invalidText?: string,
+): OutgoingMessage[] {
+  if (node.node_type === "collect_input" && invalidText) {
+    return [{ kind: "text", text: interpolateVars(invalidText, flow.vars) }];
+  }
+  const step = renderNode(node, flow.vars, flow.properties);
+  const retry = node.config.retry_text;
+  if (typeof retry !== "string" || !retry) return step;
+  const text = attempt <= 1 ? interpolateVars(retry, flow.vars) : SECOND_RETRY;
+  return step.map((m) => (m.kind === "buttons" || m.kind === "list" ? { ...m, text } : m));
 }
 
 /** Told to the AI, which doesn't see menus or photos in the history. */
 export function sideQuestionFocus(vars: Vars): string {
   return [
     typeof vars.property_name === "string" && `el cliente está viendo "${vars.property_name}".`,
-    "Después de tu respuesta se le repetirá el paso en el que estaba, así que no hagas preguntas.",
+    "Después de tu respuesta sigue el paso en el que estaba, así que no hagas preguntas.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -248,7 +387,9 @@ export function propertyMenuShortcut(
   properties: Property[],
 ): { next: string; vars?: Vars; property_id?: string } | null {
   const offerable = properties.filter(isPropertyOfferable);
-  const fromAd = offerable.find((p) => p.id === vars.ad_property_id);
+  // The one in the ad; with a single listing there is nothing to choose.
+  const fromAd =
+    offerable.find((p) => p.id === vars.ad_property_id) ?? (offerable.length === 1 ? offerable[0] : undefined);
   if (fromAd) {
     return {
       next: cfg.next_node_key,

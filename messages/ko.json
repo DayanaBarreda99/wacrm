@@ -2632,7 +2632,8 @@
         "invalid_text": "답변이 올바르지 않을 때",
         "other_label": "\"다른 것\" 옵션",
         "pdf_caption": "PDF와 함께 보내는 문구",
-        "button": "버튼 {number}"
+        "button": "버튼 {number}",
+        "retry_text": "다른 답을 할 때"
       },
       "faqs": "자주 묻는 질문",
       "faqsHint": "AI는 이 내용과 매물 정보로만 답변합니다.",
@@ -2671,7 +2672,9 @@
         "ask_looking_for": "찾는 매물",
         "ask_zone": "지역",
         "ask_budget": "예산",
-        "search_saved": "검색 조건 저장됨"
+        "search_saved": "검색 조건 저장됨",
+        "intro_property": "매물 소개",
+        "intro_back": "기존 고객에게 소개"
       }
     },
     "testChat": {
@@ -3346,19 +3349,12 @@
       "looking_for": "찾는 것",
       "zone": "지역",
       "budget": "예산",
-      "interest": "관심도",
-      "credit_status": "신용 평가 결과"
+      "interest": "관심도"
     },
     "interests": {
       "explorer": "탐색 중",
       "interested": "관심 있음",
       "priority": "우선"
-    },
-    "credit": {
-      "pending": "평가 전",
-      "in_review": "검토 중",
-      "favorable": "적합",
-      "unfavorable": "부적합"
     },
     "noAdvisor": "미배정",
     "unknownAdvisor": "상담원",

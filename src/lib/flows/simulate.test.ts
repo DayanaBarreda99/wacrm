@@ -50,9 +50,11 @@ function chat(answer: () => SideAnswer = () => ({ kind: "off" }), properties = [
 describe("test chat", () => {
   it("walks the whole visit request, touching nothing", async () => {
     const c = chat();
-    expect((await c.say("hola")).text).toContain("asistente virtual");
-    expect((await c.say("Ana Quispe")).events).toEqual(["record"]);
-    expect((await c.tap("Casa")).text).toContain("/h.pdf");
+    expect((await c.say("hola")).text).toContain("Mi nombre es Alonzo");
+    // A single listing: no menu.
+    const shown = await c.say("Ana Quispe");
+    expect(shown.events).toEqual(["record"]);
+    expect(shown.text).toContain("/h.pdf");
     const consent = await c.tap("Agendar visita");
     expect(consent.text).toBe(CONSENT_TEXT);
     expect((await c.tap("Sí, acepto")).events).toEqual(["consent"]);
@@ -71,10 +73,9 @@ describe("test chat", () => {
     const c = chat(() => ({ kind: "answer", text: "Sí, tiene cochera." }));
     await c.say("hola");
     await c.say("Ana");
-    await c.tap("Casa");
     const r = await c.say("¿tiene cochera?");
     expect(r.events).toEqual(["ai"]);
-    expect(r.text).toBe("Sí, tiene cochera.\n¿Encaja con lo que buscas?");
+    expect(r.text).toBe("Sí, tiene cochera.");
     expect((await c.tap("Agendar visita")).text).toBe(CONSENT_TEXT);
   });
 
@@ -93,5 +94,16 @@ describe("test chat", () => {
     await c.say("Ana");
     await c.say("casa con patio");
     expect((await c.say("quiero hablar con un asesor")).events).toEqual(["handoff"]);
+  });
+
+  it("matches the live bot on price, honesty and typed bookings", async () => {
+    const c = chat();
+    await c.say("hola");
+    expect((await c.say("¿eres un bot?")).text).toContain("no una persona");
+    expect((await c.say("Ana")).text).not.toMatch(/precio/i);
+    expect((await c.say("presio?")).text).toBe("El precio de Casa de prueba es S/ 1,000.");
+    const again = await c.say("mmm");
+    expect(again.text).not.toContain("¿Encaja");
+    expect((await c.say("kiero una sita")).text).toBe(CONSENT_TEXT);
   });
 });

@@ -2632,7 +2632,8 @@
         "invalid_text": "If the answer isn’t valid",
         "other_label": "“Something else” option",
         "pdf_caption": "Text with the PDF",
-        "button": "Button {number}"
+        "button": "Button {number}",
+        "retry_text": "If they reply something else"
       },
       "faqs": "Frequent questions",
       "faqsHint": "The AI answers only with these and the property data.",
@@ -2671,7 +2672,9 @@
         "ask_looking_for": "What they look for",
         "ask_zone": "Area",
         "ask_budget": "Budget",
-        "search_saved": "Search saved"
+        "search_saved": "Search saved",
+        "intro_property": "Introducing the property",
+        "intro_back": "Introducing it to a known client"
       }
     },
     "testChat": {
@@ -3346,19 +3349,12 @@
       "looking_for": "Looking for",
       "zone": "Area",
       "budget": "Budget",
-      "interest": "Interest",
-      "credit_status": "Credit evaluation result"
+      "interest": "Interest"
     },
     "interests": {
       "explorer": "Explorer",
       "interested": "Interested",
       "priority": "Priority"
-    },
-    "credit": {
-      "pending": "Not evaluated",
-      "in_review": "In review",
-      "favorable": "Favorable",
-      "unfavorable": "Unfavorable"
     },
     "noAdvisor": "Unassigned",
     "unknownAdvisor": "Advisor",
