@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/use-auth";
+import { createClient } from "@/lib/supabase/client";
 import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
 
 interface AiThreadBannerProps {
@@ -33,7 +34,8 @@ interface AiThreadBannerProps {
  * conversation:
  *   - bot active here → "AI is replying automatically" + [Take over]
  *   - bot paused here → the handoff note (if any) + [Resume AI]
- * Renders nothing when the account has no auto-reply configured, or when
+ * "The bot" is the active flows and the AI together; both obey this pause.
+ * Renders nothing when the account has neither, or when
  * the bot is active but a human already owns the thread (nothing to do).
  */
 export function AiThreadBanner({
@@ -46,7 +48,7 @@ export function AiThreadBanner({
 }: AiThreadBannerProps) {
   const t = useTranslations("Inbox.aiBanner");
   const { accountId } = useAuth();
-  const [autoReplyOn, setAutoReplyOn] = useState<boolean | null>(null);
+  const [hasBot, setHasBot] = useState(false);
   const [busy, setBusy] = useState(false);
   // Optimistic local mirror of the pause flag so the banner flips
   // instantly on click; re-seeds whenever the thread (or its server
@@ -57,7 +59,15 @@ export function AiThreadBanner({
   useEffect(() => {
     if (!accountId) return;
     let alive = true;
-    fetchAiAccountStatus(accountId).then((s) => alive && setAutoReplyOn(s.autoReplyOn));
+    void Promise.all([
+      fetchAiAccountStatus(accountId),
+      createClient()
+        .from("flows")
+        .select("id")
+        .eq("account_id", accountId)
+        .eq("status", "active")
+        .limit(1),
+    ]).then(([ai, flows]) => alive && setHasBot(ai.autoReplyOn || !!flows.data?.length));
     return () => {
       alive = false;
     };
@@ -100,8 +110,8 @@ export function AiThreadBanner({
     [conversationId, currentUserId, onChange, t],
   );
 
-  // Account has no auto-reply → nothing to show. (Still loading → nothing.)
-  if (!autoReplyOn) return null;
+  // No bot → nothing to show. (Still loading → nothing.)
+  if (!hasBot) return null;
 
   // Paused here (a human took over, or the model handed off).
   if (paused) {

@@ -775,7 +775,7 @@ async function evaluateConditionNode(
 async function endRun(
   db: AdminClient,
   runId: string,
-  status: "completed" | "handed_off" | "cancelled" | "failed",
+  status: "completed" | "handed_off" | "paused_by_agent" | "cancelled" | "failed",
   reason: string,
 ): Promise<void> {
   await db
@@ -1243,6 +1243,12 @@ export async function dispatchInboundToFlows(
         now,
       });
       if (!closure) {
+        // Someone took the chat over without writing yet: stop here too.
+        const bot = await isBotPaused(db, input.conversationId);
+        if (bot.paused || (bot.assigned && runFlow!.trigger_type === "any_message")) {
+          await endRun(db, activeRun.id, "paused_by_agent", "taken_over");
+          return { consumed: false, flow_run_id: activeRun.id, outcome: "no_match" };
+        }
         return handleReplyForActiveRun(
           db,
           activeRun,

@@ -1,49 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { encrypt } from "@/lib/whatsapp/encryption";
-import { isValidDni } from "./dni";
-
-export const LEAD_INTERESTS = ["explorer", "interested", "priority"] as const;
-export type LeadInterest = (typeof LEAD_INTERESTS)[number];
-
-export const CREDIT_STATUSES = ["pending", "in_review", "favorable", "unfavorable"] as const;
-export type CreditStatus = (typeof CREDIT_STATUSES)[number];
-
-export const VISIT_STATUSES = ["pending", "confirmed", "done", "cancelled"] as const;
-export type VisitStatus = (typeof VISIT_STATUSES)[number];
-
-/** Row of `lead_profiles` (migration 076). */
-export interface LeadProfile {
-  contact_id: string;
-  account_id: string;
-  full_name: string | null;
-  property_id: string | null;
-  looking_for: string | null;
-  zone: string | null;
-  budget: string | null;
-  interest: LeadInterest;
-  credit_status: CreditStatus;
-  consent_at: string | null;
-  consent_text: string | null;
-  dni_last4: string | null;
-  dni_saved_at: string | null;
-}
-
-/** Row of `visits` (migration 076). */
-export interface Visit {
-  id: string;
-  account_id: string;
-  contact_id: string;
-  conversation_id: string | null;
-  property_id: string | null;
-  requested_text: string;
-  scheduled_at: string | null;
-  status: VisitStatus;
-  created_at: string;
-}
-
-/** Provisional: a DNI with no visit behind it is kept this long. */
-export const DNI_RETENTION_DAYS = 90;
+import { isValidDni, maskDni } from "./dni";
+import {
+  CREDIT_STATUSES,
+  LEAD_INTERESTS,
+  isDniExpired,
+  type LeadInterest,
+  type LeadProfile,
+  type Visit,
+} from "./lead-types";
 
 export interface LeadRef {
   accountId: string;
@@ -177,4 +143,59 @@ export async function alertAdvisors(
   } catch (err) {
     console.error("[assistant] alert failed:", err instanceof Error ? err.message : err);
   }
+}
+
+/** Contacts of the account whose DNI is past its retention time. */
+export async function listExpiredDni(
+  db: SupabaseClient,
+  accountId: string,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const { data: leads, error } = await db
+    .from("lead_profiles")
+    .select("contact_id, dni_saved_at")
+    .eq("account_id", accountId)
+    .not("dni_saved_at", "is", null);
+  check(error, "listExpiredDni leads");
+  const old = ((leads ?? []) as Pick<LeadProfile, "contact_id" | "dni_saved_at">[]).filter((lead) =>
+    isDniExpired(lead, [], now),
+  );
+  if (old.length === 0) return [];
+  const { data: visits, error: visitsError } = await db
+    .from("visits")
+    .select("contact_id, status")
+    .eq("account_id", accountId);
+  check(visitsError, "listExpiredDni visits");
+  const all = (visits ?? []) as Pick<Visit, "contact_id" | "status">[];
+  return old
+    .filter((lead) => isDniExpired(lead, all.filter((v) => v.contact_id === lead.contact_id), now))
+    .map((lead) => lead.contact_id);
+}
+
+const TEXT_FIELDS = ["full_name", "looking_for", "zone", "budget"] as const;
+const MAX_FIELD = 300;
+
+/** The fields an advisor may edit by hand. Consent and DNI are never among them. */
+export function parseLeadPatch(raw: unknown): Partial<LeadProfile> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const input = raw as Record<string, unknown>;
+  const patch: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if ((TEXT_FIELDS as readonly string[]).includes(key)) {
+      if (value !== null && typeof value !== "string") return null;
+      const text = maskDni(value?.trim() ?? "");
+      if (text.length > MAX_FIELD) return null;
+      patch[key] = text || null;
+    } else if (key === "property_id") {
+      if (value !== null && typeof value !== "string") return null;
+      patch[key] = value || null;
+    } else if (key === "interest" && (LEAD_INTERESTS as readonly unknown[]).includes(value)) {
+      patch[key] = value;
+    } else if (key === "credit_status" && (CREDIT_STATUSES as readonly unknown[]).includes(value)) {
+      patch[key] = value;
+    } else {
+      return null;
+    }
+  }
+  return Object.keys(patch).length > 0 ? (patch as Partial<LeadProfile>) : null;
 }

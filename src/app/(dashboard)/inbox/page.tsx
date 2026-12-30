@@ -693,7 +693,10 @@ function InboxPageInner() {
             toggle — which is itself desktop-only — never affects it. */}
         {contactPanelOpen && panelFits && (
           <div className="hidden lg:block">
-            <ContactSidebar contact={activeContact} />
+            <ContactSidebar
+              contact={activeContact}
+              assignedAgentId={activeConversation?.assigned_agent_id ?? null}
+            />
           </div>
         )}
       </div>

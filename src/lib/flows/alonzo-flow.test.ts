@@ -301,6 +301,15 @@ describe("other paths", () => {
     expect(h.sent).toEqual([]);
   });
 
+  it("stops mid-conversation when an advisor takes the chat", async () => {
+    await say("hola");
+    h.tables.conversations[0].assigned_agent_id = "advisor";
+    const count = h.sent.length;
+    expect((await say("Ana")).consumed).toBe(false);
+    expect(h.sent).toHaveLength(count);
+    expect(h.tables.flow_runs[0].status).toBe("paused_by_agent");
+  });
+
   it("handles a repeated delivery once", async () => {
     await say("hola");
     const message = { kind: "text" as const, text: "Ana", meta_message_id: "same" };

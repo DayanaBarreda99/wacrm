@@ -7,14 +7,18 @@ export function notificationText(
   names: { actor?: string | null; contact?: string | null },
   t: Translate
 ): { title: string; body: string | undefined } {
-  if (notification.type !== 'conversation_assigned') {
-    return { title: notification.title, body: notification.body };
+  const contact = names.contact || t('unknownContact');
+  switch (notification.type) {
+    case 'conversation_assigned':
+      return {
+        title: t('assignedTitle'),
+        body: t('assignedBody', { actor: names.actor || t('unknownActor'), contact }),
+      };
+    case 'visit_requested':
+      return { title: t('visitTitle'), body: t('visitBody', { contact }) };
+    case 'human_requested':
+      return { title: t('humanTitle'), body: t('humanBody', { contact }) };
+    default:
+      return { title: notification.title, body: notification.body };
   }
-  return {
-    title: t('assignedTitle'),
-    body: t('assignedBody', {
-      actor: names.actor || t('unknownActor'),
-      contact: names.contact || t('unknownContact'),
-    }),
-  };
 }

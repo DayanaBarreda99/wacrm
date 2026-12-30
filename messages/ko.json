@@ -58,7 +58,8 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
-    "properties": "매물"
+    "properties": "매물",
+    "visits": "방문"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -78,7 +79,8 @@
     "menuSignOut": "로그아웃",
     "flows": "플로우",
     "aiAgents": "AI 에이전트",
-    "properties": "매물"
+    "properties": "매물",
+    "visits": "방문"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -568,12 +570,12 @@
       "addNotePlaceholder": "메모 추가..."
     },
     "aiBanner": {
-      "pausedTitle": "이 대화에서 AI 어시스턴트가 일시 중지됨",
-      "activeText": "AI 어시스턴트가 자동으로 응답 중입니다",
+      "pausedTitle": "이 채팅의 도우미가 일시 중지되었습니다",
+      "activeText": "도우미가 이 채팅을 처리하고 있습니다",
       "takeOver": "직접 처리",
-      "resume": "AI 재개",
+      "resume": "재개 및 배정 해제",
       "tookOver": "이 대화를 직접 처리하기 시작했습니다.",
-      "resumed": "AI가 재개되었습니다.",
+      "resumed": "도우미가 다시 활성화되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
       "networkError": "서버에 연결할 수 없습니다."
     }
@@ -676,7 +678,8 @@
         "tags": "태그",
         "noTags": "태그 없음",
         "noDeals": "딜 없음",
-        "addNotePlaceholder": "메모 추가..."
+        "addNotePlaceholder": "메모 추가...",
+        "record": "고객"
       },
       "actions": {
         "edit": "수정",
@@ -2549,14 +2552,18 @@
     "unknownActor": "누군가",
     "unknownContact": "고객",
     "title": "알림",
-    "description": "다른 팀원이 나에게 배정한 대화가 여기에 표시됩니다.",
+    "description": "방문 요청, 상담원이 필요한 고객, 나에게 배정된 채팅.",
     "markAllRead": "모두 읽음으로 표시",
     "markReadFailed": "알림을 읽음으로 표시하지 못했습니다",
     "markAllFailed": "모두 읽음으로 표시하지 못했습니다",
     "retry": "다시 시도",
     "emptyTitle": "아직 알림이 없습니다",
-    "emptyDesc": "누군가 대화를 배정하면 여기에 알림이 표시됩니다.",
-    "unread": "읽지 않음"
+    "emptyDesc": "고객이 필요로 할 때 여기에 알림이 표시됩니다.",
+    "unread": "읽지 않음",
+    "visitTitle": "새 방문 요청",
+    "visitBody": "{contact} 님이 매물 방문을 원합니다. 시간을 확정해 주세요.",
+    "humanTitle": "고객이 상담원을 기다립니다",
+    "humanBody": "{contact} 님이 상담원을 기다리고 있습니다. 해당 채팅의 도우미가 일시 중지되었습니다."
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -3197,6 +3204,88 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    },
+    "leads": {
+      "invalid": "고객 정보를 확인하세요.",
+      "dniForbidden": "관리자와 배정된 상담원만 전체 신분증 번호를 볼 수 있습니다.",
+      "dniExpired": "이 신분증 번호는 보관 기간이 지나 더 이상 볼 수 없습니다."
+    },
+    "visits": {
+      "invalid": "올바른 상태를 선택하세요.",
+      "needsDate": "방문을 확정하려면 날짜와 시간을 입력하세요."
     }
+  },
+  "Leads": {
+    "title": "고객 기록",
+    "loadError": "고객 기록을 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "save": "기록 저장",
+    "saved": "기록이 저장되었습니다",
+    "saveError": "기록을 저장하지 못했습니다.",
+    "fields": {
+      "full_name": "이름",
+      "phone": "전화번호",
+      "advisor": "담당 상담원",
+      "consent": "동의",
+      "dni": "DNI",
+      "visit": "방문",
+      "property_id": "매물",
+      "looking_for": "찾는 것",
+      "zone": "지역",
+      "budget": "예산",
+      "interest": "관심도",
+      "credit_status": "신용 평가 결과"
+    },
+    "interests": {
+      "explorer": "탐색 중",
+      "interested": "관심 있음",
+      "priority": "우선"
+    },
+    "credit": {
+      "pending": "평가 전",
+      "in_review": "검토 중",
+      "favorable": "적합",
+      "unfavorable": "부적합"
+    },
+    "noAdvisor": "미배정",
+    "unknownAdvisor": "상담원",
+    "consentGiven": "{date}에 동의함",
+    "noConsent": "기록 없음",
+    "noDni": "제공 안 함",
+    "showDni": "보기",
+    "hideDni": "숨기기",
+    "dniError": "신분증 번호를 표시하지 못했습니다.",
+    "noVisit": "없음",
+    "noProperty": "매물 없음"
+  },
+  "Visits": {
+    "title": "방문",
+    "description": "도우미가 접수한 요청입니다. 여기서 확정해도 고객에게 메시지가 가지 않으니 채팅으로 알려 주세요.",
+    "filter": "상태별 필터",
+    "all": "전체",
+    "statuses": {
+      "pending": "대기 중",
+      "confirmed": "확정됨",
+      "done": "완료",
+      "cancelled": "취소됨"
+    },
+    "loadError": "방문을 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "emptyTitle": "방문이 없습니다",
+    "emptyDescription": "고객이 요청하면 표시됩니다.",
+    "unknownClient": "고객",
+    "noProperty": "매물 없음",
+    "requested": "요청:",
+    "scheduled": "확정:",
+    "dateLabel": "확정 날짜와 시간 (리마 시간)",
+    "needsDate": "먼저 확정된 날짜와 시간을 입력하세요.",
+    "confirm": "확정",
+    "reschedule": "시간 변경",
+    "markDone": "완료로 표시",
+    "cancel": "방문 취소",
+    "openChat": "채팅 열기",
+    "saved": "방문이 업데이트되었습니다",
+    "confirmedToast": "방문이 확정되었습니다. 이제 채팅으로 고객에게 알려 주세요.",
+    "saveError": "방문을 업데이트하지 못했습니다."
   }
 }

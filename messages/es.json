@@ -58,7 +58,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
-    "properties": "Propiedades"
+    "properties": "Propiedades",
+    "visits": "Visitas"
   },
   "Header": {
     "dashboard": "Panel",
@@ -78,7 +79,8 @@
     "menuSignOut": "Cerrar sesión",
     "flows": "Flujos",
     "aiAgents": "Agentes de IA",
-    "properties": "Propiedades"
+    "properties": "Propiedades",
+    "visits": "Visitas"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -568,12 +570,12 @@
       "addNotePlaceholder": "Agregar una nota..."
     },
     "aiBanner": {
-      "pausedTitle": "El asistente de IA está en pausa aquí",
-      "activeText": "El asistente de IA está respondiendo automáticamente",
+      "pausedTitle": "El asistente está en pausa aquí",
+      "activeText": "El asistente está atendiendo este chat",
       "takeOver": "Tomar el control",
-      "resume": "Reanudar IA",
+      "resume": "Reactivar y quitar asignación",
       "tookOver": "Tomaste el control de este chat.",
-      "resumed": "IA reanudada.",
+      "resumed": "El asistente volvió a activarse.",
       "updateError": "No se pudo actualizar el asistente de IA.",
       "networkError": "No se pudo conectar con el servidor."
     }
@@ -676,7 +678,8 @@
         "tags": "Etiquetas",
         "noTags": "Sin etiquetas",
         "noDeals": "Sin negocios",
-        "addNotePlaceholder": "Agregar una nota..."
+        "addNotePlaceholder": "Agregar una nota...",
+        "record": "Ficha"
       },
       "actions": {
         "edit": "Editar",
@@ -2549,14 +2552,18 @@
     "unknownActor": "Alguien",
     "unknownContact": "un contacto",
     "title": "Notificaciones",
-    "description": "Las conversaciones que otros compañeros te asignan aparecen aquí.",
+    "description": "Solicitudes de visita, clientes que necesitan a una persona y chats que te asignan.",
     "markAllRead": "Marcar todas como leídas",
     "markReadFailed": "Error al marcar la notificación como leída",
     "markAllFailed": "Error al marcar todas como leídas",
     "retry": "Reintentar",
     "emptyTitle": "Aún no hay notificaciones",
-    "emptyDesc": "Verás una alerta aquí cuando alguien te asigne una conversación.",
-    "unread": "Sin leer"
+    "emptyDesc": "Verás un aviso aquí cuando un cliente te necesite.",
+    "unread": "Sin leer",
+    "visitTitle": "Nueva solicitud de visita",
+    "visitBody": "{contact} quiere visitar una propiedad. Confírmale el horario.",
+    "humanTitle": "Un cliente necesita un asesor",
+    "humanBody": "{contact} espera a una persona. El asistente quedó en pausa en ese chat."
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -3197,6 +3204,88 @@
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
+    },
+    "leads": {
+      "invalid": "Revisa los datos del cliente.",
+      "dniForbidden": "Solo los administradores y el asesor asignado pueden ver el DNI completo.",
+      "dniExpired": "Este DNI superó el tiempo de conservación y ya no se puede ver."
+    },
+    "visits": {
+      "invalid": "Elige un estado válido.",
+      "needsDate": "Indica la fecha y la hora para confirmar la visita."
     }
+  },
+  "Leads": {
+    "title": "Ficha del cliente",
+    "loadError": "No se pudo cargar la ficha.",
+    "retry": "Reintentar",
+    "save": "Guardar ficha",
+    "saved": "Ficha guardada",
+    "saveError": "No se pudo guardar la ficha.",
+    "fields": {
+      "full_name": "Nombre",
+      "phone": "Teléfono",
+      "advisor": "Asesor asignado",
+      "consent": "Consentimiento",
+      "dni": "DNI",
+      "visit": "Visita",
+      "property_id": "Propiedad",
+      "looking_for": "Qué busca",
+      "zone": "Zona",
+      "budget": "Presupuesto",
+      "interest": "Interés",
+      "credit_status": "Resultado de evaluación crediticia"
+    },
+    "interests": {
+      "explorer": "Explorador",
+      "interested": "Interesado",
+      "priority": "Prioritario"
+    },
+    "credit": {
+      "pending": "Sin evaluar",
+      "in_review": "En revisión",
+      "favorable": "Favorable",
+      "unfavorable": "No favorable"
+    },
+    "noAdvisor": "Sin asignar",
+    "unknownAdvisor": "Asesor",
+    "consentGiven": "Aceptó el {date}",
+    "noConsent": "Sin registrar",
+    "noDni": "No lo dio",
+    "showDni": "Ver",
+    "hideDni": "Ocultar",
+    "dniError": "No se pudo mostrar el DNI.",
+    "noVisit": "Ninguna",
+    "noProperty": "Sin propiedad"
+  },
+  "Visits": {
+    "title": "Visitas",
+    "description": "Solicitudes que registra el asistente. Confirmar aquí no le escribe al cliente: avísale en el chat.",
+    "filter": "Filtrar por estado",
+    "all": "Todas",
+    "statuses": {
+      "pending": "Por confirmar",
+      "confirmed": "Confirmada",
+      "done": "Realizada",
+      "cancelled": "Cancelada"
+    },
+    "loadError": "No se pudieron cargar las visitas.",
+    "retry": "Reintentar",
+    "emptyTitle": "No hay visitas aquí",
+    "emptyDescription": "Aparecen cuando un cliente pide una.",
+    "unknownClient": "Cliente",
+    "noProperty": "Sin propiedad",
+    "requested": "Pidió:",
+    "scheduled": "Acordada:",
+    "dateLabel": "Fecha y hora acordadas (hora de Lima)",
+    "needsDate": "Primero indica la fecha y la hora acordadas.",
+    "confirm": "Confirmar",
+    "reschedule": "Cambiar horario",
+    "markDone": "Marcar realizada",
+    "cancel": "Cancelar visita",
+    "openChat": "Abrir chat",
+    "saved": "Visita actualizada",
+    "confirmedToast": "Visita confirmada. Ahora avísale al cliente en el chat.",
+    "saveError": "No se pudo actualizar la visita."
   }
 }

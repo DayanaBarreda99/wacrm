@@ -19,6 +19,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
+import { LeadCard } from '@/components/leads/lead-card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -459,6 +460,12 @@ export function ContactDetailView({
                   {t('tabs.details')}
                 </TabsTrigger>
                 <TabsTrigger
+                  value="record"
+                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                >
+                  {t('tabs.record')}
+                </TabsTrigger>
+                <TabsTrigger
                   value="tags"
                   className="data-active:bg-muted data-active:text-primary text-muted-foreground"
                 >
@@ -535,6 +542,10 @@ export function ContactDetailView({
                     {t('saveChangesBtn')}
                   </Button>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="record" className="flex-1 overflow-y-auto px-4 py-3">
+                <LeadCard key={contact.id} contactId={contact.id} phone={contact.phone} />
               </TabsContent>
 
               {/* Tags Tab */}

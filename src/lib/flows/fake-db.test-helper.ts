@@ -60,6 +60,10 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         filters.push((r) => (readColumn(r, column) ?? null) === value);
         return builder;
       },
+      not: (column: string, _operator: string, value: unknown) => {
+        filters.push((r) => (readColumn(r, column) ?? null) !== value);
+        return builder;
+      },
       in: (column: string, values: unknown[]) => {
         filters.push((r) => values.includes(readColumn(r, column)));
         return builder;

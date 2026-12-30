@@ -58,7 +58,8 @@
     "menuProfile": "Profile",
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
-    "properties": "Properties"
+    "properties": "Properties",
+    "visits": "Visits"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -78,7 +79,8 @@
     "menuSignOut": "Sign out",
     "flows": "Flows",
     "aiAgents": "AI Agents",
-    "properties": "Properties"
+    "properties": "Properties",
+    "visits": "Visits"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -568,12 +570,12 @@
       "addNotePlaceholder": "Add a note..."
     },
     "aiBanner": {
-      "pausedTitle": "AI assistant is paused here",
-      "activeText": "AI assistant is replying automatically",
+      "pausedTitle": "The assistant is paused here",
+      "activeText": "The assistant is handling this chat",
       "takeOver": "Take over",
-      "resume": "Resume AI",
+      "resume": "Resume and unassign",
       "tookOver": "You’ve taken over this chat.",
-      "resumed": "AI resumed.",
+      "resumed": "The assistant is active again.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server."
     }
@@ -676,7 +678,8 @@
         "tags": "Tags",
         "noTags": "No tags",
         "noDeals": "No deals",
-        "addNotePlaceholder": "Add a note..."
+        "addNotePlaceholder": "Add a note...",
+        "record": "Client"
       },
       "actions": {
         "edit": "Edit",
@@ -2549,14 +2552,18 @@
     "unknownActor": "Someone",
     "unknownContact": "a contact",
     "title": "Notifications",
-    "description": "Conversations other teammates assign to you show up here.",
+    "description": "Visit requests, clients who need a person and chats assigned to you.",
     "markAllRead": "Mark all as read",
     "markReadFailed": "Failed to mark notification as read",
     "markAllFailed": "Failed to mark all as read",
     "retry": "Retry",
     "emptyTitle": "No notifications yet",
-    "emptyDesc": "You'll see an alert here when someone assigns you a conversation.",
-    "unread": "Unread"
+    "emptyDesc": "You'll see an alert here when a client needs you.",
+    "unread": "Unread",
+    "visitTitle": "New visit request",
+    "visitBody": "{contact} wants to visit a property. Confirm the time with them.",
+    "humanTitle": "A client needs an advisor",
+    "humanBody": "{contact} is waiting for a person. The assistant is paused in that chat."
   },
   "Agents": {
     "title": "AI Agents",
@@ -3197,6 +3204,88 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    },
+    "leads": {
+      "invalid": "Check the client data.",
+      "dniForbidden": "Only administrators and the assigned advisor can see the full ID number.",
+      "dniExpired": "This ID number passed its retention time and can no longer be viewed."
+    },
+    "visits": {
+      "invalid": "Choose a valid status.",
+      "needsDate": "Enter the date and time to confirm the visit."
     }
+  },
+  "Leads": {
+    "title": "Client record",
+    "loadError": "Could not load the client record.",
+    "retry": "Retry",
+    "save": "Save record",
+    "saved": "Record saved",
+    "saveError": "Could not save the record.",
+    "fields": {
+      "full_name": "Name",
+      "phone": "Phone",
+      "advisor": "Assigned advisor",
+      "consent": "Consent",
+      "dni": "DNI",
+      "visit": "Visit",
+      "property_id": "Property",
+      "looking_for": "Looking for",
+      "zone": "Area",
+      "budget": "Budget",
+      "interest": "Interest",
+      "credit_status": "Credit evaluation result"
+    },
+    "interests": {
+      "explorer": "Explorer",
+      "interested": "Interested",
+      "priority": "Priority"
+    },
+    "credit": {
+      "pending": "Not evaluated",
+      "in_review": "In review",
+      "favorable": "Favorable",
+      "unfavorable": "Unfavorable"
+    },
+    "noAdvisor": "Unassigned",
+    "unknownAdvisor": "Advisor",
+    "consentGiven": "Accepted on {date}",
+    "noConsent": "Not requested",
+    "noDni": "Not provided",
+    "showDni": "Show",
+    "hideDni": "Hide",
+    "dniError": "Could not show the ID number.",
+    "noVisit": "None",
+    "noProperty": "No property"
+  },
+  "Visits": {
+    "title": "Visits",
+    "description": "Requests from the assistant. Confirming here does not message the client: tell them in the chat.",
+    "filter": "Filter by status",
+    "all": "All",
+    "statuses": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "loadError": "Could not load the visits.",
+    "retry": "Retry",
+    "emptyTitle": "No visits here",
+    "emptyDescription": "They appear when a client asks for one.",
+    "unknownClient": "Client",
+    "noProperty": "No property",
+    "requested": "Asked for:",
+    "scheduled": "Agreed:",
+    "dateLabel": "Agreed date and time (Lima time)",
+    "needsDate": "Enter the agreed date and time first.",
+    "confirm": "Confirm",
+    "reschedule": "Change time",
+    "markDone": "Mark as done",
+    "cancel": "Cancel visit",
+    "openChat": "Open chat",
+    "saved": "Visit updated",
+    "confirmedToast": "Visit confirmed. Now tell the client in the chat.",
+    "saveError": "Could not update the visit."
   }
 }
