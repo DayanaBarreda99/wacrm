@@ -992,7 +992,10 @@
       "viewCurrent": "Ver arquivo atual",
       "cancel": "Cancelar",
       "save": "Salvar",
-      "saving": "Salvando…"
+      "saving": "Salvando…",
+      "video": "Vídeo (opcional)",
+      "videoHint": "MP4, até 16 MB.",
+      "removeVideo": "Parar de enviar este vídeo"
     },
     "errors": {
       "load": "Não foi possível carregar os imóveis.",
@@ -1003,7 +1006,9 @@
       "photoType": "A foto deve ser JPG ou PNG.",
       "photoSize": "A foto não pode ter mais de 5 MB.",
       "pdfType": "O arquivo deve ser um PDF.",
-      "pdfSize": "O PDF não pode ter mais de 16 MB."
+      "pdfSize": "O PDF não pode ter mais de 16 MB.",
+      "videoType": "O vídeo deve ser MP4.",
+      "videoSize": "O vídeo pode ter no máximo 16 MB."
     }
   },
   "Broadcasts": {
@@ -2661,7 +2666,7 @@
         "greet_back": "Saudação a cliente conhecido",
         "choose_property": "Escolher imóvel",
         "no_properties": "Sem imóveis para mostrar",
-        "show_property": "Foto e PDF",
+        "show_property": "Foto, vídeo e PDF",
         "no_longer_available": "Imóvel indisponível",
         "ask_fit": "Combina?",
         "ask_consent": "Consentimento",

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, ImageIcon, Loader2 } from 'lucide-react';
+import { FileText, ImageIcon, Loader2, Video } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -33,6 +33,7 @@ import {
   parseOptionalNumber,
   propertyFileError,
   type Property,
+  type PropertyFileSlot,
   type PropertyKind,
   type PropertyStatus,
 } from '@/lib/properties';
@@ -64,16 +65,18 @@ export function PropertyForm({ property, onClose, onSaved }: PropertyFormProps) 
   const [features, setFeatures] = useState(text(property?.features));
   const [photo, setPhoto] = useState<File | null>(null);
   const [pdf, setPdf] = useState<File | null>(null);
+  const [video, setVideo] = useState<File | null>(null);
+  const [removeVideo, setRemoveVideo] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  function pickFile(slot: 'photo' | 'pdf', input: HTMLInputElement) {
+  function pickFile(slot: PropertyFileSlot, input: HTMLInputElement) {
     const file = input.files?.[0] ?? null;
     const problem = file && propertyFileError(slot, file);
     if (problem) {
       toast.error(t(`errors.${problem}`));
       input.value = '';
     }
-    (slot === 'photo' ? setPhoto : setPdf)(problem ? null : file);
+    ({ photo: setPhoto, pdf: setPdf, video: setVideo })[slot](problem ? null : file);
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -114,6 +117,7 @@ export function PropertyForm({ property, onClose, onSaved }: PropertyFormProps) 
         features: features.trim() || null,
         ...(photo ? { photo_url: await upload(photo) } : {}),
         ...(pdf ? { pdf_url: await upload(pdf) } : {}),
+        ...(video ? { video_url: await upload(video) } : removeVideo ? { video_url: null } : {}),
       };
       const table = createClient().from('properties');
       const { error } = await (property
@@ -151,8 +155,8 @@ export function PropertyForm({ property, onClose, onSaved }: PropertyFormProps) 
     </div>
   );
 
-  const fileField = (slot: 'photo' | 'pdf', current: string | null | undefined) => {
-    const Icon = slot === 'photo' ? ImageIcon : FileText;
+  const fileField = (slot: PropertyFileSlot, current: string | null | undefined) => {
+    const Icon = { photo: ImageIcon, pdf: FileText, video: Video }[slot];
     return (
       <div className="min-w-0 space-y-2">
         <Label htmlFor={`property-${slot}`}>{t(`form.${slot}`)}</Label>
@@ -279,6 +283,19 @@ export function PropertyForm({ property, onClose, onSaved }: PropertyFormProps) 
           <div className="grid gap-4 sm:grid-cols-2">
             {fileField('photo', property?.photo_url)}
             {fileField('pdf', property?.pdf_url)}
+            <div className="space-y-2">
+              {fileField('video', property?.video_url)}
+              {property?.video_url && !video ? (
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={removeVideo}
+                    onChange={(event) => setRemoveVideo(event.target.checked)}
+                  />
+                  {t('form.removeVideo')}
+                </label>
+              ) : null}
+            </div>
           </div>
 
           <DialogFooter>

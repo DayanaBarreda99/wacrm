@@ -200,6 +200,9 @@ function Media({ message }: { message: Extract<OutgoingMessage, { kind: 'media' 
       <img src={message.link} alt="" className="mb-2 max-h-56 rounded-lg" />
     );
   }
+  if (message.media === 'video') {
+    return <video src={message.link} controls preload="metadata" className="mb-2 max-h-56 rounded-lg" />;
+  }
   return (
     <a
       href={message.link}

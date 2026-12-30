@@ -31,6 +31,9 @@ describe("propertyFileError", () => {
     ["pdf", "application/pdf", 16 * 1024 * 1024, null],
     ["pdf", "application/pdf", 16 * 1024 * 1024 + 1, "pdfSize"],
     ["pdf", "image/png", 10, "pdfType"],
+    ["video", "video/mp4", 16 * 1024 * 1024, null],
+    ["video", "video/mp4", 16 * 1024 * 1024 + 1, "videoSize"],
+    ["video", "video/quicktime", 10, "videoType"],
   ] as const)("%s %s %i → %s", (slot, type, size, expected) => {
     expect(propertyFileError(slot, { type, size })).toBe(expected);
   });

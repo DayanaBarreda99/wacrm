@@ -540,6 +540,9 @@ export function renderNode(
       const cfg = node.config as unknown as SendPropertyNodeConfig;
       return [
         { kind: "media", media: "image", link: property.photo_url!, caption: propertySummary(property) },
+        ...(property.video_url
+          ? [{ kind: "media" as const, media: "video" as const, link: property.video_url }]
+          : []),
         {
           kind: "media",
           media: "document",

@@ -992,7 +992,10 @@
       "viewCurrent": "Ver el archivo actual",
       "cancel": "Cancelar",
       "save": "Guardar",
-      "saving": "Guardando…"
+      "saving": "Guardando…",
+      "video": "Video (opcional)",
+      "videoHint": "MP4, hasta 16 MB.",
+      "removeVideo": "Dejar de enviar este video"
     },
     "errors": {
       "load": "No se pudieron cargar las propiedades.",
@@ -1003,7 +1006,9 @@
       "photoType": "La foto debe ser JPG o PNG.",
       "photoSize": "La foto no puede pesar más de 5 MB.",
       "pdfType": "El archivo debe ser un PDF.",
-      "pdfSize": "El PDF no puede pesar más de 16 MB."
+      "pdfSize": "El PDF no puede pesar más de 16 MB.",
+      "videoType": "El video debe ser MP4.",
+      "videoSize": "El video no puede pesar más de 16 MB."
     }
   },
   "Broadcasts": {
@@ -2661,7 +2666,7 @@
         "greet_back": "Saludo a un cliente conocido",
         "choose_property": "Elegir propiedad",
         "no_properties": "Sin propiedades para mostrar",
-        "show_property": "Foto y PDF",
+        "show_property": "Foto, video y PDF",
         "no_longer_available": "Propiedad ya no disponible",
         "ask_fit": "¿Encaja?",
         "ask_consent": "Consentimiento",

@@ -261,6 +261,14 @@ describe("other paths", () => {
     expect(h.sent.at(-3)).toMatchObject({ kind: "image", link: "/p-flat.jpg" });
   });
 
+  it("sends the video between the photo and the PDF, only when there is one", async () => {
+    h.tables.properties[0].video_url = "/p-house.mp4";
+    await say("hola");
+    await say("Ana");
+    await tap("Casa");
+    expect(h.sent.slice(-4).map((m) => m.kind)).toEqual(["image", "video", "document", "buttons"]);
+  });
+
   it("never offers an incomplete listing", async () => {
     h.tables.properties = [{ ...listing("p-house", "house", "Casa"), price: null }];
     await say("hola");

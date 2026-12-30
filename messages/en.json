@@ -992,7 +992,10 @@
       "viewCurrent": "View current file",
       "cancel": "Cancel",
       "save": "Save",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "video": "Video (optional)",
+      "videoHint": "MP4, up to 16 MB.",
+      "removeVideo": "Stop sending this video"
     },
     "errors": {
       "load": "Could not load the properties.",
@@ -1003,7 +1006,9 @@
       "photoType": "The photo must be a JPG or PNG.",
       "photoSize": "The photo can’t be larger than 5 MB.",
       "pdfType": "The file must be a PDF.",
-      "pdfSize": "The PDF can’t be larger than 16 MB."
+      "pdfSize": "The PDF can’t be larger than 16 MB.",
+      "videoType": "The video must be an MP4 file.",
+      "videoSize": "The video can be at most 16 MB."
     }
   },
   "Broadcasts": {
@@ -2661,7 +2666,7 @@
         "greet_back": "Greeting a known client",
         "choose_property": "Choosing a property",
         "no_properties": "No property to show",
-        "show_property": "Photo and PDF",
+        "show_property": "Photo, video and PDF",
         "no_longer_available": "Property no longer available",
         "ask_fit": "Does it fit?",
         "ask_consent": "Consent",

@@ -21,6 +21,8 @@ export interface Property {
   features: string | null;
   photo_url: string | null;
   pdf_url: string | null;
+  /** Optional (migration 078). */
+  video_url?: string | null;
   status: PropertyStatus;
   created_at: string;
   updated_at: string;
@@ -45,20 +47,24 @@ export function isPropertyOfferable(
   return property.status === "available" && missingPropertyFields(property).length === 0;
 }
 
-/** WhatsApp only delivers JPEG/PNG images; the bucket alone would also take WebP. */
+/** What WhatsApp delivers: JPEG/PNG images and MP4 video (an iPhone .mov is refused). */
 export const PROPERTY_FILE_TYPES = {
   photo: ["image/jpeg", "image/png"],
   pdf: ["application/pdf"],
+  video: ["video/mp4"],
 } as const;
+export type PropertyFileSlot = keyof typeof PROPERTY_FILE_TYPES;
+
+const MEDIA_KIND = { photo: "image", pdf: "document", video: "video" } as const;
 
 export function propertyFileError(
-  slot: keyof typeof PROPERTY_FILE_TYPES,
+  slot: PropertyFileSlot,
   file: Pick<File, "type" | "size">,
-): "photoType" | "pdfType" | "photoSize" | "pdfSize" | null {
+): `${PropertyFileSlot}${"Type" | "Size"}` | null {
   if (!(PROPERTY_FILE_TYPES[slot] as readonly string[]).includes(file.type)) {
     return `${slot}Type`;
   }
-  const max = MEDIA_MAX_BYTES_BY_KIND[slot === "photo" ? "image" : "document"];
+  const max = MEDIA_MAX_BYTES_BY_KIND[MEDIA_KIND[slot]];
   return file.size > max ? `${slot}Size` : null;
 }
 
