@@ -1,0 +1,75 @@
+import { MEDIA_MAX_BYTES_BY_KIND } from "@/lib/storage/upload-media";
+
+export const PROPERTY_KINDS = ["house", "apartment"] as const;
+export type PropertyKind = (typeof PROPERTY_KINDS)[number];
+
+export const PROPERTY_STATUSES = ["available", "reserved", "unavailable"] as const;
+export type PropertyStatus = (typeof PROPERTY_STATUSES)[number];
+
+/** Row of `properties` (migration 075). */
+export interface Property {
+  id: string;
+  account_id: string;
+  name: string;
+  kind: PropertyKind;
+  zone: string | null;
+  price: number | null;
+  currency: string;
+  area_m2: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  features: string | null;
+  photo_url: string | null;
+  pdf_url: string | null;
+  status: PropertyStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export type MissingPropertyField = "price" | "photo" | "pdf";
+
+/** What still has to be filled in before the bot may offer the listing. */
+export function missingPropertyFields(
+  property: Pick<Property, "price" | "photo_url" | "pdf_url">,
+): MissingPropertyField[] {
+  const missing: MissingPropertyField[] = [];
+  if (!property.price) missing.push("price");
+  if (!property.photo_url) missing.push("photo");
+  if (!property.pdf_url) missing.push("pdf");
+  return missing;
+}
+
+export function isPropertyOfferable(
+  property: Pick<Property, "price" | "photo_url" | "pdf_url" | "status">,
+): boolean {
+  return property.status === "available" && missingPropertyFields(property).length === 0;
+}
+
+/** WhatsApp only delivers JPEG/PNG images; the bucket alone would also take WebP. */
+export const PROPERTY_FILE_TYPES = {
+  photo: ["image/jpeg", "image/png"],
+  pdf: ["application/pdf"],
+} as const;
+
+export function propertyFileError(
+  slot: keyof typeof PROPERTY_FILE_TYPES,
+  file: Pick<File, "type" | "size">,
+): "photoType" | "pdfType" | "photoSize" | "pdfSize" | null {
+  if (!(PROPERTY_FILE_TYPES[slot] as readonly string[]).includes(file.type)) {
+    return `${slot}Type`;
+  }
+  const max = MEDIA_MAX_BYTES_BY_KIND[slot === "photo" ? "image" : "document"];
+  return file.size > max ? `${slot}Size` : null;
+}
+
+/** Parse an optional numeric field: `null` when blank, `undefined` when invalid. */
+export function parseOptionalNumber(
+  value: string,
+  { integer = false, min = 0 }: { integer?: boolean; min?: number } = {},
+): number | null | undefined {
+  if (!value.trim()) return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < min) return undefined;
+  if (integer && !Number.isInteger(parsed)) return undefined;
+  return parsed;
+}

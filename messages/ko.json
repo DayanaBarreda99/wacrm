@@ -57,7 +57,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "properties": "매물"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -76,7 +77,8 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "flows": "플로우",
-    "aiAgents": "AI 에이전트"
+    "aiAgents": "AI 에이전트",
+    "properties": "매물"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -927,6 +929,78 @@
       "lostThisMonth": "이번 달 실패",
       "lostThisMonthTooltip": "이번 달 1일 이후 실패로 표시된 딜입니다.",
       "howCalculated": "{label} 계산 방법"
+    }
+  },
+  "Properties": {
+    "title": "매물",
+    "description": "어시스턴트가 고객에게 답변할 때 사용할 목록입니다.",
+    "add": "매물 추가",
+    "saved": "매물을 저장했습니다",
+    "deleted": "매물을 삭제했습니다",
+    "retry": "다시 시도",
+    "emptyTitle": "아직 매물이 없습니다",
+    "emptyDescription": "첫 번째 주택이나 아파트를 추가하세요.",
+    "deleteTitle": "이 매물을 삭제할까요?",
+    "deleteDescription": "“{name}”이(가) 목록에서 삭제됩니다. 되돌릴 수 없습니다.",
+    "confirmDelete": "삭제",
+    "kinds": {
+      "house": "주택",
+      "apartment": "아파트"
+    },
+    "statuses": {
+      "available": "거래 가능",
+      "reserved": "예약됨",
+      "unavailable": "거래 불가"
+    },
+    "missing": {
+      "price": "가격",
+      "photo": "사진",
+      "pdf": "PDF"
+    },
+    "card": {
+      "noPrice": "가격 없음",
+      "area": "{value} m²",
+      "bedrooms": "침실 {count}개",
+      "bathrooms": "욕실 {count}개",
+      "incomplete": "누락: {fields}. 모두 입력할 때까지 어시스턴트가 제안하지 않습니다.",
+      "viewPdf": "PDF 보기",
+      "edit": "수정",
+      "delete": "{name} 삭제"
+    },
+    "form": {
+      "addTitle": "매물 추가",
+      "editTitle": "매물 수정",
+      "description": "가격, 사진, PDF 없이 저장하고 나중에 추가할 수 있습니다.",
+      "name": "이름",
+      "kind": "유형",
+      "status": "상태",
+      "zone": "지역",
+      "price": "가격",
+      "currency": "통화",
+      "area": "면적 (m²)",
+      "bedrooms": "침실",
+      "bathrooms": "욕실",
+      "features": "공간 및 특징",
+      "featuresHint": "한 줄에 하나씩 입력하세요.",
+      "photo": "대표 사진",
+      "photoHint": "JPG 또는 PNG, 최대 5 MB.",
+      "pdf": "매물 PDF",
+      "pdfHint": "PDF, 최대 16 MB.",
+      "viewCurrent": "현재 파일 보기",
+      "cancel": "취소",
+      "save": "저장",
+      "saving": "저장 중…"
+    },
+    "errors": {
+      "load": "매물을 불러올 수 없습니다.",
+      "save": "매물을 저장할 수 없습니다. 다시 시도하세요.",
+      "delete": "매물을 삭제할 수 없습니다.",
+      "nameRequired": "매물 이름을 입력하세요.",
+      "invalidNumber": "가격, 면적, 침실, 욕실 값이 올바른 숫자인지 확인하세요.",
+      "photoType": "사진은 JPG 또는 PNG여야 합니다.",
+      "photoSize": "사진은 5 MB를 넘을 수 없습니다.",
+      "pdfType": "PDF 파일이어야 합니다.",
+      "pdfSize": "PDF는 16 MB를 넘을 수 없습니다."
     }
   },
   "Broadcasts": {
@@ -2510,7 +2584,8 @@
       "createFlows": "플로우를 만들",
       "createPipelines": "파이프라인을 만들",
       "createDeals": "거래를 만들",
-      "sendMessages": "메시지를 보낼"
+      "sendMessages": "메시지를 보낼",
+      "createProperties": "매물을 추가할"
     }
   },
   "Presence": {
@@ -2531,6 +2606,7 @@
     "description": "WhatsApp 어시스턴트가 있는 부동산 CRM입니다."
   },
   "Currency": {
+    "PEN": "페루 솔",
     "USD": "미국 달러",
     "EUR": "유로",
     "GBP": "영국 파운드",

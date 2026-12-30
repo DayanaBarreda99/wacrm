@@ -57,7 +57,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "properties": "Properties"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -76,7 +77,8 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "flows": "Flows",
-    "aiAgents": "AI Agents"
+    "aiAgents": "AI Agents",
+    "properties": "Properties"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -927,6 +929,78 @@
       "lostThisMonth": "Lost This Month",
       "lostThisMonthTooltip": "Deals marked as Lost since the first day of the current month.",
       "howCalculated": "How {label} is calculated"
+    }
+  },
+  "Properties": {
+    "title": "Properties",
+    "description": "The catalogue the assistant will use to answer customers.",
+    "add": "Add property",
+    "saved": "Property saved",
+    "deleted": "Property deleted",
+    "retry": "Retry",
+    "emptyTitle": "No properties yet",
+    "emptyDescription": "Add the first house or apartment.",
+    "deleteTitle": "Delete this property?",
+    "deleteDescription": "“{name}” will be removed from the catalogue. This cannot be undone.",
+    "confirmDelete": "Delete",
+    "kinds": {
+      "house": "House",
+      "apartment": "Apartment"
+    },
+    "statuses": {
+      "available": "Available",
+      "reserved": "Reserved",
+      "unavailable": "Unavailable"
+    },
+    "missing": {
+      "price": "price",
+      "photo": "photo",
+      "pdf": "PDF"
+    },
+    "card": {
+      "noPrice": "No price",
+      "area": "{value} m²",
+      "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}}",
+      "bathrooms": "{count, plural, one {# bathroom} other {# bathrooms}}",
+      "incomplete": "Missing: {fields}. The assistant won’t offer it until it is complete.",
+      "viewPdf": "View PDF",
+      "edit": "Edit",
+      "delete": "Delete {name}"
+    },
+    "form": {
+      "addTitle": "Add property",
+      "editTitle": "Edit property",
+      "description": "You can save without a price, photo or PDF and add them later.",
+      "name": "Name",
+      "kind": "Type",
+      "status": "Availability",
+      "zone": "Area or district",
+      "price": "Price",
+      "currency": "Currency",
+      "area": "Floor area (m²)",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "features": "Rooms and features",
+      "featuresHint": "Write one per line.",
+      "photo": "Cover photo",
+      "photoHint": "JPG or PNG, up to 5 MB.",
+      "pdf": "Property PDF",
+      "pdfHint": "PDF, up to 16 MB.",
+      "viewCurrent": "View current file",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "errors": {
+      "load": "Could not load the properties.",
+      "save": "Could not save the property. Please try again.",
+      "delete": "Could not delete the property.",
+      "nameRequired": "Enter the property name.",
+      "invalidNumber": "Check the price, floor area, bedrooms and bathrooms: they must be valid numbers.",
+      "photoType": "The photo must be a JPG or PNG.",
+      "photoSize": "The photo can’t be larger than 5 MB.",
+      "pdfType": "The file must be a PDF.",
+      "pdfSize": "The PDF can’t be larger than 16 MB."
     }
   },
   "Broadcasts": {
@@ -2510,7 +2584,8 @@
       "createFlows": "create flows",
       "createPipelines": "create pipelines",
       "createDeals": "create deals",
-      "sendMessages": "send messages"
+      "sendMessages": "send messages",
+      "createProperties": "add properties"
     }
   },
   "Presence": {
@@ -2531,6 +2606,7 @@
     "description": "Real-estate CRM with a WhatsApp assistant."
   },
   "Currency": {
+    "PEN": "Peruvian Sol",
     "USD": "US Dollar",
     "EUR": "Euro",
     "GBP": "British Pound",

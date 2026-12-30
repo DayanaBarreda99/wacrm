@@ -57,7 +57,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "properties": "Propiedades"
   },
   "Header": {
     "dashboard": "Panel",
@@ -76,7 +77,8 @@
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
     "flows": "Flujos",
-    "aiAgents": "Agentes de IA"
+    "aiAgents": "Agentes de IA",
+    "properties": "Propiedades"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -927,6 +929,78 @@
       "lostThisMonth": "Perdidos este mes",
       "lostThisMonthTooltip": "Negocios marcados como perdidos desde el primer día del mes actual.",
       "howCalculated": "Cómo se calcula {label}"
+    }
+  },
+  "Properties": {
+    "title": "Propiedades",
+    "description": "El catálogo que usará el asistente para responder a los clientes.",
+    "add": "Agregar propiedad",
+    "saved": "Propiedad guardada",
+    "deleted": "Propiedad eliminada",
+    "retry": "Reintentar",
+    "emptyTitle": "Aún no hay propiedades",
+    "emptyDescription": "Agrega la primera casa o departamento.",
+    "deleteTitle": "¿Eliminar esta propiedad?",
+    "deleteDescription": "«{name}» se quitará del catálogo. Esta acción no se puede deshacer.",
+    "confirmDelete": "Eliminar",
+    "kinds": {
+      "house": "Casa",
+      "apartment": "Departamento"
+    },
+    "statuses": {
+      "available": "Disponible",
+      "reserved": "Reservada",
+      "unavailable": "No disponible"
+    },
+    "missing": {
+      "price": "precio",
+      "photo": "foto",
+      "pdf": "PDF"
+    },
+    "card": {
+      "noPrice": "Sin precio",
+      "area": "{value} m²",
+      "bedrooms": "{count, plural, one {# dormitorio} other {# dormitorios}}",
+      "bathrooms": "{count, plural, one {# baño} other {# baños}}",
+      "incomplete": "Falta: {fields}. El asistente no la ofrecerá hasta completarla.",
+      "viewPdf": "Ver PDF",
+      "edit": "Editar",
+      "delete": "Eliminar {name}"
+    },
+    "form": {
+      "addTitle": "Agregar propiedad",
+      "editTitle": "Editar propiedad",
+      "description": "Puedes guardar sin precio, foto o PDF y completarlos después.",
+      "name": "Nombre",
+      "kind": "Tipo",
+      "status": "Disponibilidad",
+      "zone": "Zona",
+      "price": "Precio",
+      "currency": "Moneda",
+      "area": "Área (m²)",
+      "bedrooms": "Dormitorios",
+      "bathrooms": "Baños",
+      "features": "Ambientes y características",
+      "featuresHint": "Escribe uno por línea.",
+      "photo": "Foto de portada",
+      "photoHint": "JPG o PNG, hasta 5 MB.",
+      "pdf": "PDF de la propiedad",
+      "pdfHint": "PDF, hasta 16 MB.",
+      "viewCurrent": "Ver el archivo actual",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…"
+    },
+    "errors": {
+      "load": "No se pudieron cargar las propiedades.",
+      "save": "No se pudo guardar la propiedad. Vuelve a intentarlo.",
+      "delete": "No se pudo eliminar la propiedad.",
+      "nameRequired": "Escribe el nombre de la propiedad.",
+      "invalidNumber": "Revisa el precio, el área, los dormitorios y los baños: deben ser números válidos.",
+      "photoType": "La foto debe ser JPG o PNG.",
+      "photoSize": "La foto no puede pesar más de 5 MB.",
+      "pdfType": "El archivo debe ser un PDF.",
+      "pdfSize": "El PDF no puede pesar más de 16 MB."
     }
   },
   "Broadcasts": {
@@ -2510,7 +2584,8 @@
       "createFlows": "crear flujos",
       "createPipelines": "crear embudos",
       "createDeals": "crear negocios",
-      "sendMessages": "enviar mensajes"
+      "sendMessages": "enviar mensajes",
+      "createProperties": "agregar propiedades"
     }
   },
   "Presence": {
@@ -2531,6 +2606,7 @@
     "description": "CRM inmobiliario con asistente de WhatsApp."
   },
   "Currency": {
+    "PEN": "Sol peruano",
     "USD": "Dólar estadounidense",
     "EUR": "Euro",
     "GBP": "Libra esterlina",

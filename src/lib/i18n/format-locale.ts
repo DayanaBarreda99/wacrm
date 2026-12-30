@@ -5,7 +5,7 @@
 const BY_APP_LOCALE: Record<string, string> = {
   pt: "pt-BR",
   en: "en-US",
-  es: "es",
+  es: "es-PE",
   ko: "ko-KR",
 };
 
