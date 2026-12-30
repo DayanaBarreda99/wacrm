@@ -47,6 +47,45 @@ describe("known answers", () => {
   });
 });
 
+describe("the flat", () => {
+  const flat = {
+    ...property, id: "f", kind: "apartment", name: "Departamento en Los Cerezos", zone: "Los Cerezos",
+    features:
+      "Mantenimiento: S/ 250\nCon vigilancia\nSe aceptan mascotas\n12 años de antigüedad\n" +
+      "Inscrito en Registros Públicos y sin cargas\nSe puede comprar con crédito hipotecario",
+  } as Property;
+  const both = (text: string, currentId?: string) =>
+    knownAnswer(text, { faqs, properties: [property, flat], currentId });
+
+  it.each([
+    ["¿cuánto es el mantenimiento?", "S/ 250"],
+    ["¿cuánto cuesta el mantenimiento?", "S/ 250"],
+    ["¿tiene vigilancia?", "con vigilancia"],
+    ["¿hay seguridad?", "con vigilancia"],
+    ["¿aceptan mascotas?", "se aceptan mascotas"],
+    ["¿puedo tener perro?", "se aceptan mascotas"],
+    ["¿permiten mascotas?", "se aceptan mascotas"],
+    ["¿qué antigüedad tiene?", "12 años de antigüedad"],
+    ["¿cuántos años tiene?", "12 años de antigüedad"],
+    ["¿está inscrita en registros públicos?", "sin cargas"],
+    ["¿tiene cargas?", "sin cargas"],
+    ["¿se puede con crédito hipotecario?", "crédito hipotecario"],
+    ["se puede comprar con credito", "crédito hipotecario"],
+  ])("%s", (text, part) => expect(both(text, "f")).toContain(part));
+
+  it("uses the listing that is named, and never lends its facts to the other", () => {
+    expect(both("¿el departamento acepta mascotas?")).toContain("se aceptan mascotas");
+    expect(both("¿en Los Cerezos hay vigilancia?", "h")).toContain("con vigilancia");
+    expect(both("¿aceptan mascotas?", "h")).toBeNull();
+    expect(both("¿cuánto es el mantenimiento?", "h")).toBeNull();
+    expect(both("¿aceptan mascotas?")).toBeNull();
+  });
+
+  it("doesn't mention the bathrooms nobody confirmed", () => {
+    expect(both("¿cuántos baños tiene?", "f")).toBeNull();
+  });
+});
+
 describe("masking while the DNI is asked for", () => {
   it.each([
     ["40302010 10 de enero 3pm", "••••2010 10 de enero 3pm"],

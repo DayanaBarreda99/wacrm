@@ -73,7 +73,8 @@ export function buildPropertyMenu(
   return { kind: asButtons ? "buttons" : "list", options };
 }
 
-function mentioned(text: string, properties: Property[]): Property | null {
+/** The one listing a text names, by name, zone or kind. */
+export function mentioned(text: string, properties: Property[]): Property | null {
   const typed = ` ${normalizeText(text)} `;
   const byName = properties.filter((p) => typed.includes(` ${normalizeText(p.name)} `));
   if (byName.length === 1) return byName[0];

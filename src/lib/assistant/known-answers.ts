@@ -6,7 +6,7 @@
 
 import { isPropertyOfferable, type Property } from "@/lib/properties";
 import { fold, oneSlipApart } from "./intent";
-import { factLines } from "./offers";
+import { factLines, mentioned } from "./offers";
 import type { Faq } from "./settings";
 import { looksLikeQuestion } from "./text-match";
 
@@ -19,7 +19,7 @@ const FILLER = setOf(
     "hay haber tiene tienen tendra tener cuenta cuentan incluye incluyen viene trae posee casa propiedad inmueble vivienda " +
     "departamento depa dpto hola buenas buenos dias tardes noches gracias porfa porfavor favor xfa saber quisiera quiero queria " +
     "consulta pregunta duda puede pueden puedes podrias decir decirme dime sabes tambien pago paga pagan pagar cobra cobran debe " +
-    "impuesto ubicada ubicado encuentra queda alguna algun algo esa ese eso ahi alli tema dentro",
+    "puedo acepta aceptan admite admiten permite permiten permitido cuesta cuestan vale sale comprar compra adquirir impuesto ubicada ubicado encuentra queda alguna algun algo esa ese eso ahi alli tema dentro",
 );
 /** Change what is being asked: "how much is it?" is not "is it paid?". */
 const ASKING = setOf("cuanto cuantos cuanta cuantas quien quienes cuando donde como cual cuales porque");
@@ -28,7 +28,9 @@ const COUNTING = setOf("cuanto cuantos cuanta cuantas");
 const BROAD = setOf("agua servicio principal acceso espacio incluye amplia diario");
 const SAME = new Map(
   [["dormitorio", "habitacion"], ["cuarto", "habitacion"], ["habitaciones", "habitacion"], ["condominio", "residencial"],
-   ["bano", "sshh"], ["termas", "terma"], ["calentador", "terma"], ["jacuzzi", "jacuzzi"]].map(([a, b]) => [words(a)[0], words(b)[0]]),
+   ["bano", "sshh"], ["termas", "terma"], ["calentador", "terma"], ["perro", "mascota"],
+   ["perrito", "mascota"], ["gato", "mascota"], ["seguridad", "vigilancia"], ["vigilante", "vigilancia"], ["guardian", "vigilancia"],
+   ["hipoteca", "hipotecario"], ["sunarp", "registro"]].map(([a, b]) => [words(a)[0], words(b)[0]]),
 );
 
 function subject(text: string): string[] {
@@ -56,13 +58,14 @@ function faqAnswer(text: string, faqs: Faq[]): string | null {
 }
 
 function featureAnswer(text: string, property: Property): string | null {
-  const about = subject(text);
+  const own = new Set(subject(`${property.name} ${property.zone ?? ""}`));
+  const about = subject(text).filter((w) => !own.has(w));
   if (about.length === 0 || about.every((w) => BROAD.has(w))) return null;
   const how = asking(text);
   if (how.some((w) => !COUNTING.has(w))) return null;
   const lines = factLines(property).filter((line) => {
     const inLine = subject(line);
-    return about.every((w) => has(inLine, w)) && (how.length === 0 || /^\d/.test(line));
+    return about.every((w) => has(inLine, w)) && (how.length === 0 || /^\d|S\/\s?\d/.test(line));
   });
   if (lines.length === 0) return null;
   const listed = lines.map((l) => l.replace(/\.$/, "").replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()));
@@ -77,6 +80,8 @@ export function knownAnswer(
   const faq = faqAnswer(text, known.faqs);
   if (faq || known.featuresToo === false) return faq;
   const offerable = known.properties.filter(isPropertyOfferable);
+  const named = mentioned(text, known.properties);
+  if (named) return isPropertyOfferable(named) ? featureAnswer(text, named) : null;
   const property =
     offerable.find((p) => p.id === known.currentId) ?? (offerable.length === 1 ? offerable[0] : null);
   // "¿El departamento tiene terma?" while looking at the house is about another one.

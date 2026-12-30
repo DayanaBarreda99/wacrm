@@ -34,7 +34,7 @@ export const ALONZO_NODES: FlowTemplateNode[] = [
     node_key: "ask_name",
     node_type: "collect_input",
     config: {
-      prompt_text: "¡Hola! Mi nombre es {{vars.assistant_name}}, ¿cuál es tu nombre?",
+      prompt_text: "Hola, mi nombre es {{vars.assistant_name}}, ¿cuál es tu nombre?",
       var_key: "name",
       save_to: "full_name",
       invalid_text: "¿Me dices tu nombre, por favor? Por ejemplo: Ana Quispe.",

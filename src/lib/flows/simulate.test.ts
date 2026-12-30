@@ -50,7 +50,7 @@ function chat(answer: () => SideAnswer = () => ({ kind: "off" }), properties = [
 describe("test chat", () => {
   it("walks the whole visit request, touching nothing", async () => {
     const c = chat();
-    expect((await c.say("hola")).text).toContain("Mi nombre es Alonzo");
+    expect((await c.say("hola")).text).toContain("mi nombre es Alonzo");
     // A single listing: no menu.
     const shown = await c.say("Ana Quispe");
     expect(shown.events).toEqual(["record"]);

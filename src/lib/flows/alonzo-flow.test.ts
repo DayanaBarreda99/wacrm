@@ -156,7 +156,7 @@ describe("the Alonzo template", () => {
 describe("requesting a visit", () => {
   it("walks the whole conversation and records it", async () => {
     await say("hola");
-    expect(last().text).toBe("¡Hola! Mi nombre es Alonzo, ¿cuál es tu nombre?");
+    expect(last().text).toBe("Hola, mi nombre es Alonzo, ¿cuál es tu nombre?");
     await say("Me llamo Ana Quispe");
     expect(last().options?.map((o) => o.title)).toEqual(["Casa", "Departamento", "Busco otra cosa"]);
     await tap("Casa");
