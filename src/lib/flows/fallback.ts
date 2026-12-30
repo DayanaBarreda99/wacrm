@@ -57,6 +57,7 @@ export function resolveFallbackPolicy(
       r.on_exhaust === "handoff" || r.on_exhaust === "end"
         ? r.on_exhaust
         : DEFAULT_FALLBACK_POLICY.on_exhaust,
+    ...(r.ai_answers === true ? { ai_answers: true } : {}),
   };
 }
 

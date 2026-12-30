@@ -348,6 +348,8 @@ export interface FlowFallbackPolicy {
   on_timeout_hours: number;
   /** What to do once max_reprompts has been hit. */
   on_exhaust: "handoff" | "end";
+  /** Let the AI answer a question asked mid-flow, then repeat the step. */
+  ai_answers?: boolean;
 }
 
 export const MAX_FLOW_TIMEOUT_HOURS = 87600;

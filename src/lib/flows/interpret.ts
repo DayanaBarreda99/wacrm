@@ -14,8 +14,10 @@ import {
 import {
   cleanName,
   isPlausibleName,
+  looksLikeQuestion,
   matchTypedOption,
   mentionsSchedule,
+  wantsHuman,
 } from "@/lib/assistant/text-match";
 import { isPropertyOfferable, type Property } from "@/lib/properties";
 import type {
@@ -172,6 +174,46 @@ export function interpretReply(
     default:
       return UNKNOWN;
   }
+}
+
+/**
+ * What to do with a reply once interpreted. "What are you looking for?",
+ * "which area?" and "what budget?" accept any words, so a question or a
+ * request for a person has to be told apart from an answer there.
+ */
+export function routeReply(
+  node: NodeLike,
+  message: ParsedInbound,
+  decision: ReplyDecision,
+  flow: { customerFlow: boolean; aiAnswers: boolean },
+): "advance" | "human" | "question" | "fallback" {
+  const field =
+    decision.kind === "advance" && decision.effect?.type === "save_lead" ? decision.effect.field : null;
+  const openAnswer = field !== null && field !== "full_name";
+  if (decision.kind === "advance" && !openAnswer) return "advance";
+  if (message.kind === "text") {
+    if (flow.customerFlow && wantsHuman(message.text)) return "human";
+    // "¿Tienen casas con cochera?" does answer "what are you looking for?"
+    if (flow.aiAnswers && field !== "looking_for" && looksLikeQuestion(message.text)) return "question";
+  }
+  return decision.kind === "advance" ? "advance" : "fallback";
+}
+
+/** The text that asks a `collect_input` step again after a side question. */
+export function askAgainText(node: NodeLike): string {
+  const cfg = node.config as unknown as CollectInputNodeConfig;
+  // The name step opens with the greeting; don't greet twice.
+  return (cfg.save_to === "full_name" && cfg.invalid_text) || cfg.prompt_text;
+}
+
+/** Told to the AI, which doesn't see menus or photos in the history. */
+export function sideQuestionFocus(vars: Vars): string {
+  return [
+    typeof vars.property_name === "string" && `el cliente está viendo "${vars.property_name}".`,
+    "Después de tu respuesta se le repetirá el paso en el que estaba, así que no hagas preguntas.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 // ============================================================

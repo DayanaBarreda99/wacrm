@@ -2,10 +2,9 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { loadAiConfig } from '@/lib/ai/config'
-import { retrieveKnowledge } from '@/lib/ai/knowledge'
-import { generateReply } from '@/lib/ai/generate'
-import { buildSystemPrompt } from '@/lib/ai/defaults'
-import { latestUserMessage } from '@/lib/ai/query'
+import { loadAssistantContext } from '@/lib/ai/assistant-context'
+import { composeReply } from '@/lib/ai/compose'
+import { maskDni } from '@/lib/assistant/dni'
 import { AiError, type ChatMessage } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
 
@@ -48,6 +47,7 @@ export async function POST(request: Request) {
           (m as ChatMessage).content.trim().length > 0,
       )
       .slice(-MAX_TURNS)
+      .map((m: ChatMessage) => ({ role: m.role, content: maskDni(m.content) }))
 
     if (messages.length === 0) {
       return NextResponse.json(
@@ -75,19 +75,13 @@ export async function POST(request: Request) {
       )
     }
 
-    const knowledge = await retrieveKnowledge(
-      supabase,
+    const { text, handoff } = await composeReply(supabase, {
       accountId,
       config,
-      latestUserMessage(messages),
-    )
-    const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
+      messages,
       mode: 'auto_reply',
-      knowledge,
+      assistant: await loadAssistantContext(supabase, accountId),
     })
-
-    const { text, handoff } = await generateReply({ config, systemPrompt, messages })
     return NextResponse.json({ reply: text, handoff })
   } catch (err) {
     if (err instanceof AiError) {

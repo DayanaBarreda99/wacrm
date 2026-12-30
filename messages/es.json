@@ -2601,6 +2601,112 @@
       "byModel": "Por modelo",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# llamada} other {# llamadas}}",
       "partialWindow": "Se muestra una ventana parcial: el uso es tan alto que aquí solo se resumen los registros más recientes."
+    },
+    "tabAssistant": "Asistente",
+    "assistant": {
+      "loadError": "No se pudo cargar el asistente.",
+      "retry": "Reintentar",
+      "saved": "Asistente guardado",
+      "saveError": "No se pudo guardar.",
+      "save": "Guardar cambios",
+      "readOnly": "Solo los administradores pueden cambiar esto.",
+      "identity": "Nombre y tono",
+      "fields": {
+        "assistant_name": "Nombre del asistente",
+        "tone": "Tono",
+        "handoff_rules": "Cuándo derivar a un asesor",
+        "handoff_text": "Mensaje al derivar",
+        "after_hours_text": "Mensaje fuera de horario"
+      },
+      "steps": "Saludo y textos de cada paso",
+      "stepsHint": "Conserva las partes como {example}: ahí va el dato del cliente.",
+      "flowActive": "Flujo activo: {name}. Los cambios se aplican al instante.",
+      "flowDraft": "Flujo en borrador: {name}. Los clientes aún no lo ven.",
+      "openFlow": "Abrir flujo",
+      "noFlow": "Aún no hay un flujo del asistente. Créalo con la plantilla Alonzo.",
+      "goToFlows": "Ir a Flujos",
+      "consentWarning": "Haz que un abogado revise este texto antes de usar datos reales de clientes.",
+      "stepFields": {
+        "text": "Mensaje",
+        "prompt_text": "Pregunta",
+        "invalid_text": "Si la respuesta no es válida",
+        "other_label": "Opción «otra cosa»",
+        "pdf_caption": "Texto que acompaña al PDF",
+        "button": "Botón {number}"
+      },
+      "faqs": "Preguntas frecuentes",
+      "faqsHint": "La IA responde solo con esto y con los datos de las propiedades.",
+      "question": "Pregunta",
+      "answer": "Respuesta",
+      "addFaq": "Agregar pregunta",
+      "removeFaq": "Quitar pregunta",
+      "hours": "Horario de atención",
+      "hoursHint": "Hora de Lima. Si no marcas ningún día, no se menciona un horario.",
+      "closed": "Cerrado",
+      "opens": "{day}: abre",
+      "closes": "{day}: cierra",
+      "handoff": "Derivación a un asesor",
+      "days": {
+        "0": "Domingo",
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábado"
+      },
+      "stepNames": {
+        "ask_name": "Saludo y nombre",
+        "greet_back": "Saludo a un cliente conocido",
+        "choose_property": "Elegir propiedad",
+        "no_properties": "Sin propiedades para mostrar",
+        "show_property": "Foto y PDF",
+        "no_longer_available": "Propiedad ya no disponible",
+        "ask_fit": "¿Encaja?",
+        "ask_consent": "Consentimiento",
+        "ask_dni": "Pedir el DNI",
+        "ask_visit_time": "Día y hora",
+        "confirm_visit": "Resumen de la solicitud",
+        "visit_requested": "Solicitud registrada",
+        "ask_looking_for": "Qué busca",
+        "ask_zone": "Zona",
+        "ask_budget": "Presupuesto",
+        "search_saved": "Búsqueda guardada"
+      }
+    },
+    "testChat": {
+      "title": "Chat de prueba",
+      "subtitle": "Escribe como si fueras un cliente. No se guarda nada ni se envía a WhatsApp.",
+      "empty": "Escribe «hola» para empezar.",
+      "reset": "Empezar de nuevo",
+      "placeholder": "Escribe un mensaje",
+      "send": "Enviar",
+      "error": "No se pudo obtener una respuesta.",
+      "noFlow": "Para probar toda la conversación, crea el flujo Alonzo. Mientras tanto puedes probar solo la IA.",
+      "events": {
+        "record": "Se guardaría en la ficha del cliente",
+        "interested": "Se marcaría como interesado",
+        "consent": "Se guardaría el consentimiento con fecha y hora",
+        "dni": "El DNI se guardaría cifrado",
+        "visit": "Se registraría la visita y se avisaría a los asesores",
+        "ai": "Respondió la IA",
+        "no_ai": "La IA no está configurada: no respondería esta pregunta",
+        "handoff": "Se derivaría a un asesor y el asistente quedaría en pausa",
+        "paused": "En pausa: ahora solo respondería un asesor",
+        "ended": "Fin de la conversación",
+        "error": "Este paso tiene un problema: revisa el flujo"
+      }
+    },
+    "expiredDni": {
+      "title": "DNI vencidos",
+      "description": "DNI guardados hace más de {days} días y sin una visita. Ya no se pueden ver.",
+      "count": "{count, plural, =0 {No hay ninguno por borrar} one {# por borrar} other {# por borrar}}",
+      "erase": "Borrar DNI",
+      "cancel": "Cancelar",
+      "confirmTitle": "¿Borrar {count, plural, one {# DNI} other {# DNI}}?",
+      "confirmBody": "No se puede deshacer. El resto de la ficha del cliente se conserva.",
+      "done": "{count, plural, one {# DNI borrado} other {# DNI borrados}}",
+      "error": "No se pudieron borrar."
     }
   },
   "Interactive": {
@@ -3213,6 +3319,13 @@
     "visits": {
       "invalid": "Elige un estado válido.",
       "needsDate": "Indica la fecha y la hora para confirmar la visita."
+    },
+    "assistant": {
+      "name": "Escribe un nombre de hasta 40 caracteres.",
+      "text": "Revisa los textos: ninguno puede quedar vacío ni ser demasiado largo.",
+      "faqs": "Cada pregunta frecuente necesita pregunta y respuesta.",
+      "hours": "Revisa el horario: la apertura debe ser antes del cierre.",
+      "noFlow": "Primero crea el flujo Alonzo."
     }
   },
   "Leads": {

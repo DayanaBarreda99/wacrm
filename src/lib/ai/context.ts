@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ChatMessage } from './types'
 import { aiContextMessageLimit } from './defaults'
+import { maskDni } from '@/lib/assistant/dni'
 
 interface DbMessage {
   sender_type: 'customer' | 'agent' | 'bot'
@@ -36,6 +37,6 @@ export async function buildConversationContext(
     .filter((m) => m.content_text && m.content_text.trim())
     .map((m) => ({
       role: m.sender_type === 'customer' ? 'user' : 'assistant',
-      content: m.content_text!.trim(),
+      content: maskDni(m.content_text!.trim()),
     }))
 }

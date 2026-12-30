@@ -50,6 +50,10 @@ import {
   usesLeadData,
   type OutgoingMessage,
   type ReplyEffect,
+  askAgainText,
+  routeReply,
+  sideQuestionFocus,
+  type ReplyDecision,
 } from "./interpret";
 import { handOverToAdvisor } from "@/lib/assistant/handoff";
 import {
@@ -62,8 +66,9 @@ import {
 } from "@/lib/assistant/leads";
 import { loadProperties, matchAd } from "@/lib/assistant/offers";
 import { loadAssistantSettings } from "@/lib/assistant/settings";
-import { normalizeText, wantsHuman } from "@/lib/assistant/text-match";
-import { isPropertyOfferable } from "@/lib/properties";
+import { normalizeText } from "@/lib/assistant/text-match";
+import { answerSideQuestion } from "@/lib/ai/side-question";
+import { isPropertyOfferable, type Property } from "@/lib/properties";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
@@ -357,7 +362,7 @@ async function isDuplicateInbound(
 }
 
 /** Words that start over even inside the cooldown of an `any_message` flow. */
-const RESTART_WORDS = new Set(["hola", "menu", "inicio", "empezar"]);
+export const RESTART_WORDS = new Set(["hola", "menu", "inicio", "empezar"]);
 const DEFAULT_COOLDOWN_HOURS = 24;
 
 /** A person took this chat over: the bot stays quiet until it is resumed. */
@@ -1307,7 +1312,15 @@ async function handleReplyForActiveRun(
     currentNode.node_type === "property_menu" ? await loadProperties(db, run.account_id) : [];
   const decision = interpretReply(currentNode, message, properties);
 
-  if (decision.kind === "advance") {
+  const policy = resolveFallbackPolicy(flow.fallback_policy);
+  const route = routeReply(currentNode, message, decision, {
+    customerFlow: usesLeadData(nodes.values()),
+    aiAnswers: !!policy.ai_answers,
+  });
+
+  const advance = async (
+    decision: Extract<ReplyDecision, { kind: "advance" }>,
+  ): Promise<DispatchInboundResult> => {
     const vars = decision.vars ? { ...run.vars, ...decision.vars } : run.vars;
     if (!(await claimReplyTransition(db, run, decision.next, decision.vars ? { vars } : {}))) {
       return lostReplyRace(db, run, currentNode.node_key);
@@ -1329,24 +1342,66 @@ async function handleReplyForActiveRun(
     }
     const { outcome } = await advanceFromNodeKey(db, run, decision.next, nodes);
     return { consumed: true, flow_run_id: run.id, outcome };
-  }
+  };
+  if (route === "advance" && decision.kind === "advance") return advance(decision);
 
-  // Asking for a person works at every step of a customer flow.
-  if (message.kind === "text" && wantsHuman(message.text) && usesLeadData(nodes.values())) {
+  const giveToPerson = async (reason: string): Promise<DispatchInboundResult> => {
     const claimed = await claimFallbackTransition(db, run, {
       reprompt_count: run.reprompt_count,
       status: "handed_off",
       ended_at: new Date().toISOString(),
-      end_reason: "asked_for_person",
+      end_reason: reason,
     });
     if (!claimed) return lostReplyRace(db, run, currentNode.node_key);
-    await logEvent(db, run.id, "handoff", currentNode.node_key, { reason: "asked_for_person" });
+    await logEvent(db, run.id, "handoff", currentNode.node_key, { reason });
     await handOver(run, { db, notifyCustomer: true });
     return { consumed: true, flow_run_id: run.id, outcome: "handed_off" };
+  };
+
+  // Asking for a person works at every step of a customer flow.
+  if (route === "human") return giveToPerson("asked_for_person");
+
+  if (route === "question") {
+    // Claimed before and after the AI thinks: a repeated delivery must not
+    // ask it twice, nor may it answer a step the customer already left.
+    const sameStep = () =>
+      claimFallbackTransition(db, run, { reprompt_count: run.reprompt_count });
+    if (!(await sameStep())) return lostReplyRace(db, run, currentNode.node_key);
+    const answer = await answerSideQuestion(db, {
+      accountId: run.account_id,
+      conversationId: run.conversation_id!,
+      focus: sideQuestionFocus(run.vars),
+    });
+    if (answer.kind !== "off") {
+      if ((await isBotPaused(db, run.conversation_id!)).paused) {
+        await endRun(db, run.id, "paused_by_agent", "taken_over");
+        return { consumed: true, flow_run_id: run.id, outcome: "no_match" };
+      }
+      if (answer.kind === "handoff") return giveToPerson("ai_handoff");
+      if (!(await sameStep())) return lostReplyRace(db, run, currentNode.node_key);
+      try {
+        await engineSendText({
+          accountId: run.account_id,
+          userId: run.user_id,
+          conversationId: run.conversation_id!,
+          contactId: run.contact_id!,
+          text: answer.text,
+          aiGenerated: true,
+        });
+        await resendStep(db, run, currentNode, properties, askAgainText(currentNode));
+      } catch (err) {
+        await logEvent(db, run.id, "error", currentNode.node_key, {
+          reason: "ai_answer_send_failed",
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+      return { consumed: true, flow_run_id: run.id, outcome: "fallback_fired" };
+    }
+    // No AI: an open question like "which area?" takes the words as given.
+    if (decision.kind === "advance") return advance(decision);
   }
 
   // No match → fallback. Apply the policy.
-  const policy = resolveFallbackPolicy(flow.fallback_policy);
   const newReprompts = run.reprompt_count + 1;
   const action = decideFallback({ policy, reprompt_count: newReprompts });
   if (action.type === "ignore") {
@@ -1384,29 +1439,13 @@ async function handleReplyForActiveRun(
     // failure here is logged but does not end the run — the customer
     // still has the original prompt on screen and can retry.
     try {
-      if (currentNode.node_type === "send_buttons") {
-        await sendButtonsAndSuspend(db, run, currentNode);
-      } else if (currentNode.node_type === "send_list") {
-        await sendListAndSuspend(db, run, currentNode);
-      } else if (currentNode.node_type === "collect_input") {
-        // Customer typed something we couldn't accept (empty after trim,
-        // or var_key missing — rare). Re-send the prompt so they try again.
-        const cfg = currentNode.config as unknown as CollectInputNodeConfig;
-        await engineSendText({
-          accountId: run.account_id,
-          userId: run.user_id,
-          conversationId: run.conversation_id!,
-          contactId: run.contact_id!,
-          text: interpolateVars(
-            (decision.kind === "invalid" && decision.text) || cfg.prompt_text,
-            run.vars,
-          ),
-        });
-      } else {
-        for (const prompt of renderNode(currentNode, run.vars, properties)) {
-          await deliver(db, run, currentNode, prompt);
-        }
-      }
+      await resendStep(
+        db,
+        run,
+        currentNode,
+        properties,
+        decision.kind === "invalid" ? decision.text : undefined,
+      );
     } catch (err) {
       await logEvent(db, run.id, "error", currentNode.node_key, {
         reason: "reprompt_send_failed",
@@ -1423,6 +1462,36 @@ async function handleReplyForActiveRun(
     return { consumed: true, flow_run_id: run.id, outcome: "handed_off" };
   }
   return { consumed: true, flow_run_id: run.id, outcome: "completed" };
+}
+
+async function resendStep(
+  db: AdminClient,
+  run: FlowRunRow,
+  node: FlowNodeRow,
+  properties: Property[],
+  /** Replaces a `collect_input` prompt. */
+  text?: string,
+): Promise<void> {
+  if (node.node_type === "send_buttons") {
+    await sendButtonsAndSuspend(db, run, node);
+  } else if (node.node_type === "send_list") {
+    await sendListAndSuspend(db, run, node);
+  } else if (node.node_type === "collect_input") {
+    await engineSendText({
+      accountId: run.account_id,
+      userId: run.user_id,
+      conversationId: run.conversation_id!,
+      contactId: run.contact_id!,
+      text: interpolateVars(
+        text || (node.config as unknown as CollectInputNodeConfig).prompt_text,
+        run.vars,
+      ),
+    });
+  } else {
+    for (const prompt of renderNode(node, run.vars, properties)) {
+      await deliver(db, run, node, prompt);
+    }
+  }
 }
 
 async function claimFallbackTransition(

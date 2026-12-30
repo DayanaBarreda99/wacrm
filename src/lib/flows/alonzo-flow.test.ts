@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   failing: new Set<string>(),
   sent: [] as Sent[],
   mediaFails: false,
+  asked: 0,
+  answer: { kind: "off" } as { kind: string; text?: string },
 }));
 
 vi.mock("./admin-client", async () => {
@@ -34,6 +36,8 @@ vi.mock("./meta-send", () => {
   };
 });
 
+vi.mock("@/lib/ai/side-question", () => ({ answerSideQuestion: async () => (h.asked++, h.answer) }));
+
 import { decrypt } from "@/lib/whatsapp/encryption";
 import { redactInbound } from "@/lib/whatsapp/redact-inbound";
 import { CONSENT_TEXT } from "./alonzo-template";
@@ -51,6 +55,8 @@ function reset() {
   h.sent.length = 0;
   h.failing.clear();
   h.mediaFails = false;
+  h.asked = 0;
+  h.answer = { kind: "off" };
   h.tables = {
     flows: [
       {
@@ -299,6 +305,36 @@ describe("other paths", () => {
     h.tables.conversations[0].assigned_agent_id = "advisor";
     expect((await say("hola")).consumed).toBe(false);
     expect(h.sent).toEqual([]);
+  });
+
+  it("answers a question mid-flow, repeats the step and carries on", async () => {
+    h.answer = { kind: "answer", text: "Sí, tiene cochera." };
+    await say("hola");
+    await say("Ana");
+    await tap("Casa");
+    await say("¿tiene cochera?");
+    expect(h.sent.slice(-2).map((m) => m.text)).toEqual(["Sí, tiene cochera.", "¿Encaja con lo que buscas?"]);
+    await tap("Agendar visita");
+    expect(last().text).toBe(CONSENT_TEXT);
+    expect(h.asked).toBe(1);
+  });
+
+  it("gives the client to an advisor when the AI can't answer", async () => {
+    h.answer = { kind: "handoff" };
+    await say("hola");
+    await say("¿aceptan mascotas?");
+    expect(h.tables.flow_runs[0].status).toBe("handed_off");
+    expect(h.tables.conversations[0].ai_autoreply_disabled).toBe(true);
+    expect(h.tables.notifications.length).toBeGreaterThan(0);
+  });
+
+  it("keeps going without the AI", async () => {
+    await say("hola");
+    await say("Ana");
+    await tap("Busco otra cosa");
+    await say("casa");
+    await say("¿Cayma?");
+    expect(lead().zone).toBe("¿Cayma?");
   });
 
   it("stops mid-conversation when an advisor takes the chat", async () => {

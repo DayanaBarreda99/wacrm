@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { AiConfig } from './types'
 
 // Shared, hoisted mock state so the module mocks can close over it.
 const h = vi.hoisted(() => ({
   loadAiConfig: vi.fn(),
+  loadAssistantContext: vi.fn(async (): Promise<unknown> => null),
+  handOverToAdvisor: vi.fn(async () => {}),
   buildConversationContext: vi.fn(),
   retrieveKnowledge: vi.fn(),
   generateReply: vi.fn(),
@@ -23,6 +25,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
+vi.mock('./assistant-context', () => ({ loadAssistantContext: h.loadAssistantContext }))
+vi.mock('@/lib/assistant/handoff', () => ({ handOverToAdvisor: h.handOverToAdvisor }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
 vi.mock('./generate', () => ({ generateReply: h.generateReply }))
 vi.mock('@/lib/flows/meta-send', () => ({
@@ -346,5 +350,23 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(pause?.isNull).toEqual([])
     expect(assign?.payload).toEqual({ assigned_agent_id: 'agent-7' })
     expect(assign?.isNull).toEqual(['assigned_agent_id'])
+  })
+
+  describe('with the real-estate assistant', () => {
+    beforeEach(async () => {
+      const { DEFAULT_ASSISTANT_SETTINGS } = await import('@/lib/assistant/settings')
+      h.loadAssistantContext.mockResolvedValue({ settings: DEFAULT_ASSISTANT_SETTINGS, properties: [] })
+      h.handOverToAdvisor.mockClear()
+    })
+    afterEach(() => void h.loadAssistantContext.mockResolvedValue(null))
+
+    it('tells the client and alerts an advisor when it cannot answer or fails', async () => {
+      h.generateReply.mockResolvedValueOnce({ text: '', handoff: true, usage: null })
+      await dispatchInboundToAiReply(ARGS)
+      h.generateReply.mockRejectedValueOnce(new Error('down'))
+      await dispatchInboundToAiReply(ARGS)
+      expect(h.handOverToAdvisor).toHaveBeenCalledTimes(2)
+      expect(h.engineSendText).not.toHaveBeenCalled()
+    })
   })
 })

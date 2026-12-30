@@ -1,12 +1,11 @@
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
-import { retrieveKnowledge } from './knowledge'
-import { generateReply } from './generate'
-import { buildSystemPrompt } from './defaults'
+import { loadAssistantContext } from './assistant-context'
+import { composeReply } from './compose'
 import { buildHandoffSummary } from './handoff'
 import { logAiUsage } from './usage'
-import { latestUserMessage } from './query'
+import { handOverToAdvisor } from '@/lib/assistant/handoff'
 import {
   engineSendText,
   loadAccountMetaCredentials,
@@ -58,9 +57,20 @@ export async function dispatchInboundToAiReply(
     inboundMessageId,
   } = args
 
-  try {
-    const db = supabaseAdmin()
+  const db = supabaseAdmin()
+  /** The assistant's customers are never left in silence: a person takes over. */
+  const handOver = (note: string, assignTo?: string | null) =>
+    handOverToAdvisor(db, {
+      accountId,
+      userId: configOwnerUserId,
+      contactId,
+      conversationId,
+      note,
+      assignTo,
+    })
+  let failureNote: string | null = null
 
+  try {
     const config = await loadAiConfig(accountId)
     if (!config || !config.autoReplyEnabled) return
 
@@ -91,10 +101,17 @@ export async function dispatchInboundToAiReply(
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+    const assistant = await loadAssistantContext(db, accountId)
+    const capped = conv.ai_reply_count >= config.autoReplyMaxPerConversation
+    if (capped && !assistant) return
 
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
+    const summary = buildHandoffSummary({
+      messages,
+      replyCount: conv.ai_reply_count ?? 0,
+    })
+    if (capped) return await handOver(summary, config.handoffAgentId)
 
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
@@ -122,25 +139,15 @@ export async function dispatchInboundToAiReply(
       await showTypingIndicator(db, accountId, inboundMessageId)
     }
 
-    // Ground the reply in the account's knowledge base (best-effort).
-    const knowledge = await retrieveKnowledge(
-      db,
+    if (assistant) failureNote = summary
+    const { text, handoff, usage } = await composeReply(db, {
       accountId,
       config,
-      latestUserMessage(messages),
-    )
-
-    const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
-      mode: 'auto_reply',
-      knowledge,
-    })
-
-    const { text, handoff, usage } = await generateReply({
-      config,
-      systemPrompt,
       messages,
+      mode: 'auto_reply',
+      assistant,
     })
+    failureNote = null
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -164,10 +171,7 @@ export async function dispatchInboundToAiReply(
       // and (c) leave a short internal note so whoever picks it up has
       // context. Assigning fires the `on_conversation_assigned` trigger,
       // which notifies the agent.
-      const summary = buildHandoffSummary({
-        messages,
-        replyCount: conv.ai_reply_count ?? 0,
-      })
+      if (assistant) return await handOver(summary, config.handoffAgentId)
       await db
         .from('conversations')
         .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
@@ -223,6 +227,7 @@ export async function dispatchInboundToAiReply(
     })
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
+    if (failureNote) await handOver(failureNote).catch(() => {})
   }
 }
 

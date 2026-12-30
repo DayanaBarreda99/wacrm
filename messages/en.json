@@ -2601,6 +2601,112 @@
       "byModel": "By model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
       "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
+    },
+    "tabAssistant": "Assistant",
+    "assistant": {
+      "loadError": "Could not load the assistant.",
+      "retry": "Retry",
+      "saved": "Assistant saved",
+      "saveError": "Could not save.",
+      "save": "Save changes",
+      "readOnly": "Only administrators can change this.",
+      "identity": "Name and tone",
+      "fields": {
+        "assistant_name": "Assistant name",
+        "tone": "Tone",
+        "handoff_rules": "When to hand over to an advisor",
+        "handoff_text": "Message when handing over",
+        "after_hours_text": "Message outside those hours"
+      },
+      "steps": "Greeting and steps",
+      "stepsHint": "Keep pieces like {example}: the client’s data goes there.",
+      "flowActive": "Live flow: {name}. Changes apply right away.",
+      "flowDraft": "Draft flow: {name}. Clients don’t see it yet.",
+      "openFlow": "Open flow",
+      "noFlow": "There is no assistant flow yet. Create one from the Alonzo template.",
+      "goToFlows": "Go to Flows",
+      "consentWarning": "Have a lawyer review this text before using real client data.",
+      "stepFields": {
+        "text": "Message",
+        "prompt_text": "Question",
+        "invalid_text": "If the answer isn’t valid",
+        "other_label": "“Something else” option",
+        "pdf_caption": "Text with the PDF",
+        "button": "Button {number}"
+      },
+      "faqs": "Frequent questions",
+      "faqsHint": "The AI answers only with these and the property data.",
+      "question": "Question",
+      "answer": "Answer",
+      "addFaq": "Add question",
+      "removeFaq": "Remove question",
+      "hours": "Advisor hours",
+      "hoursHint": "Lima time. With no day checked, no hours are mentioned.",
+      "closed": "Closed",
+      "opens": "{day}: opens",
+      "closes": "{day}: closes",
+      "handoff": "Handing over",
+      "days": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      },
+      "stepNames": {
+        "ask_name": "Greeting and name",
+        "greet_back": "Greeting a known client",
+        "choose_property": "Choosing a property",
+        "no_properties": "No property to show",
+        "show_property": "Photo and PDF",
+        "no_longer_available": "Property no longer available",
+        "ask_fit": "Does it fit?",
+        "ask_consent": "Consent",
+        "ask_dni": "Asking for the DNI",
+        "ask_visit_time": "Day and time",
+        "confirm_visit": "Request summary",
+        "visit_requested": "Request registered",
+        "ask_looking_for": "What they look for",
+        "ask_zone": "Area",
+        "ask_budget": "Budget",
+        "search_saved": "Search saved"
+      }
+    },
+    "testChat": {
+      "title": "Test chat",
+      "subtitle": "Write as a client would. Nothing is saved or sent to WhatsApp.",
+      "empty": "Type “hola” to start.",
+      "reset": "Start over",
+      "placeholder": "Write a message",
+      "send": "Send",
+      "error": "Could not get a reply.",
+      "noFlow": "To test the whole conversation, create the Alonzo flow. Meanwhile you can test the AI alone.",
+      "events": {
+        "record": "The answer would be saved in the client record",
+        "interested": "The client would be marked as interested",
+        "consent": "The consent would be saved with date and time",
+        "dni": "The DNI would be saved encrypted",
+        "visit": "The visit would be registered and the advisors alerted",
+        "ai": "Answered by the AI",
+        "no_ai": "The AI is not set up: it would not answer this question",
+        "handoff": "It would be handed to an advisor and the assistant would pause",
+        "paused": "Paused: only an advisor would reply now",
+        "ended": "End of the conversation",
+        "error": "This step has a problem: check the flow"
+      }
+    },
+    "expiredDni": {
+      "title": "Expired ID numbers",
+      "description": "ID numbers saved more than {days} days ago with no visit. They can no longer be viewed.",
+      "count": "{count, plural, =0 {None to erase} one {# to erase} other {# to erase}}",
+      "erase": "Erase ID numbers",
+      "cancel": "Cancel",
+      "confirmTitle": "Erase {count, plural, one {# ID number} other {# ID numbers}}?",
+      "confirmBody": "This can’t be undone. The rest of each client record stays.",
+      "done": "{count, plural, one {# ID number erased} other {# ID numbers erased}}",
+      "error": "Could not erase them."
     }
   },
   "Interactive": {
@@ -3213,6 +3319,13 @@
     "visits": {
       "invalid": "Choose a valid status.",
       "needsDate": "Enter the date and time to confirm the visit."
+    },
+    "assistant": {
+      "name": "Enter a name of up to 40 characters.",
+      "text": "Check the texts: none may be empty or too long.",
+      "faqs": "Each FAQ needs a question and an answer.",
+      "hours": "Check the hours: opening must be before closing.",
+      "noFlow": "Create the Alonzo flow first."
     }
   },
   "Leads": {

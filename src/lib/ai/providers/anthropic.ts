@@ -16,7 +16,19 @@ const ANTHROPIC_VERSION = '2023-06-01'
 
 interface AnthropicResponse {
   content?: { type?: string; text?: string }[]
+  stop_reason?: string
   usage?: { input_tokens?: number; output_tokens?: number }
+}
+
+/**
+ * Haiku 5.5 thinks before answering and that counts against `max_tokens`.
+ * Short chat replies need little of it, so: low effort and room to spare.
+ * Older models reject `effort`, hence only here.
+ */
+function modelOptions(model: string) {
+  return model.startsWith('claude-haiku-5-5')
+    ? { max_tokens: 4096, output_config: { effort: 'low' } }
+    : { max_tokens: MAX_OUTPUT_TOKENS }
 }
 
 /**
@@ -57,7 +69,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
       body: JSON.stringify({
         model,
         system: systemPrompt,
-        max_tokens: MAX_OUTPUT_TOKENS,
+        ...modelOptions(model),
         messages: normalizeForAnthropic(messages),
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -71,6 +83,12 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
   }
 
   const data = (await res.json().catch(() => null)) as AnthropicResponse | null
+  // A declined or cut-off answer must not reach a customer.
+  if (data?.stop_reason === 'refusal' || data?.stop_reason === 'max_tokens') {
+    throw new AiError(t('ai.emptyResponse', { provider: 'Anthropic' }), {
+      code: data.stop_reason,
+    })
+  }
   const text = data?.content
     ?.filter((b) => b.type === 'text' && typeof b.text === 'string')
     .map((b) => b.text)

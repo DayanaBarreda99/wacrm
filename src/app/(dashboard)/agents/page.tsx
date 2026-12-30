@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bot, Sparkles, Settings2, BarChart3 } from 'lucide-react';
+import { Bot, House, Sparkles, Settings2, BarChart3 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { AiPlayground } from '@/components/agents/ai-playground';
+import { AssistantSettings } from '@/components/agents/assistant-settings';
+import { ExpiredDni } from '@/components/agents/expired-dni';
+import { FlowTestChat } from '@/components/agents/flow-test-chat';
 import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiConfig } from '@/components/settings/ai-config';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
 
-type Tab = 'playground' | 'setup' | 'usage';
+type Tab = 'assistant' | 'playground' | 'setup' | 'usage';
 
 export default function AgentsPage() {
   const t = useTranslations('Agents');
@@ -60,6 +62,9 @@ export default function AgentsPage() {
             <TabsTrigger value="playground">
               <Sparkles className="mr-1.5 h-4 w-4" /> {t('tabPlayground')}
             </TabsTrigger>
+            <TabsTrigger value="assistant">
+              <House className="mr-1.5 h-4 w-4" /> {t('tabAssistant')}
+            </TabsTrigger>
             <TabsTrigger value="setup">
               <Settings2 className="mr-1.5 h-4 w-4" /> {t('tabSetup')}
             </TabsTrigger>
@@ -71,7 +76,14 @@ export default function AgentsPage() {
           </TabsList>
 
           <TabsContent value="playground" className="mt-4">
-            <AiPlayground onGoToSetup={() => setTab('setup')} />
+            <FlowTestChat onGoToSetup={() => setTab('setup')} />
+          </TabsContent>
+
+          <TabsContent value="assistant" className="mt-4">
+            <div className="space-y-6">
+              <AssistantSettings />
+              {canViewUsage && <ExpiredDni />}
+            </div>
           </TabsContent>
 
           <TabsContent value="setup" className="mt-4">

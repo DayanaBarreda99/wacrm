@@ -2601,6 +2601,112 @@
       "byModel": "모델별",
       "modelCalls": "{tokens} 토큰 · 호출 {count}회",
       "partialWindow": "일부 기간만 표시 중 — 사용량이 많아 최근 기록만 요약되었습니다."
+    },
+    "tabAssistant": "도우미",
+    "assistant": {
+      "loadError": "도우미를 불러오지 못했습니다.",
+      "retry": "다시 시도",
+      "saved": "도우미가 저장되었습니다",
+      "saveError": "저장하지 못했습니다.",
+      "save": "변경 사항 저장",
+      "readOnly": "관리자만 변경할 수 있습니다.",
+      "identity": "이름과 말투",
+      "fields": {
+        "assistant_name": "도우미 이름",
+        "tone": "말투",
+        "handoff_rules": "상담원에게 넘기는 경우",
+        "handoff_text": "상담원 연결 메시지",
+        "after_hours_text": "운영 시간 외 메시지"
+      },
+      "steps": "인사말과 단계별 문구",
+      "stepsHint": "{example} 같은 부분은 그대로 두세요. 고객 정보가 들어갑니다.",
+      "flowActive": "활성 플로우: {name}. 변경 사항이 바로 적용됩니다.",
+      "flowDraft": "초안 플로우: {name}. 고객에게는 아직 보이지 않습니다.",
+      "openFlow": "플로우 열기",
+      "noFlow": "아직 도우미 플로우가 없습니다. Alonzo 템플릿으로 만드세요.",
+      "goToFlows": "플로우로 이동",
+      "consentWarning": "실제 고객 정보를 사용하기 전에 변호사의 검토를 받으세요.",
+      "stepFields": {
+        "text": "메시지",
+        "prompt_text": "질문",
+        "invalid_text": "답변이 올바르지 않을 때",
+        "other_label": "\"다른 것\" 옵션",
+        "pdf_caption": "PDF와 함께 보내는 문구",
+        "button": "버튼 {number}"
+      },
+      "faqs": "자주 묻는 질문",
+      "faqsHint": "AI는 이 내용과 매물 정보로만 답변합니다.",
+      "question": "질문",
+      "answer": "답변",
+      "addFaq": "질문 추가",
+      "removeFaq": "질문 삭제",
+      "hours": "상담 시간",
+      "hoursHint": "리마 시간 기준. 선택한 요일이 없으면 시간을 안내하지 않습니다.",
+      "closed": "휴무",
+      "opens": "{day}: 시작",
+      "closes": "{day}: 종료",
+      "handoff": "상담원 연결",
+      "days": {
+        "0": "일요일",
+        "1": "월요일",
+        "2": "화요일",
+        "3": "수요일",
+        "4": "목요일",
+        "5": "금요일",
+        "6": "토요일"
+      },
+      "stepNames": {
+        "ask_name": "인사말과 이름",
+        "greet_back": "기존 고객 인사말",
+        "choose_property": "매물 선택",
+        "no_properties": "보여 줄 매물 없음",
+        "show_property": "사진과 PDF",
+        "no_longer_available": "더 이상 없는 매물",
+        "ask_fit": "마음에 드시나요?",
+        "ask_consent": "동의",
+        "ask_dni": "DNI 요청",
+        "ask_visit_time": "날짜와 시간",
+        "confirm_visit": "요청 요약",
+        "visit_requested": "요청 접수됨",
+        "ask_looking_for": "찾는 매물",
+        "ask_zone": "지역",
+        "ask_budget": "예산",
+        "search_saved": "검색 조건 저장됨"
+      }
+    },
+    "testChat": {
+      "title": "테스트 채팅",
+      "subtitle": "고객처럼 입력하세요. 저장되거나 WhatsApp으로 전송되지 않습니다.",
+      "empty": "\"hola\"를 입력해 시작하세요.",
+      "reset": "다시 시작",
+      "placeholder": "메시지 입력",
+      "send": "보내기",
+      "error": "답변을 받지 못했습니다.",
+      "noFlow": "전체 대화를 테스트하려면 Alonzo 플로우를 만드세요. 그동안 AI만 테스트할 수 있습니다.",
+      "events": {
+        "record": "고객 기록에 저장됩니다",
+        "interested": "관심 고객으로 표시됩니다",
+        "consent": "동의가 날짜와 시간과 함께 저장됩니다",
+        "dni": "DNI가 암호화되어 저장됩니다",
+        "visit": "방문이 접수되고 상담원에게 알림이 갑니다",
+        "ai": "AI가 답변함",
+        "no_ai": "AI가 설정되지 않아 이 질문에 답하지 않습니다",
+        "handoff": "상담원에게 넘기고 도우미가 일시 중지됩니다",
+        "paused": "일시 중지됨: 이제 상담원만 답변합니다",
+        "ended": "대화 종료",
+        "error": "이 단계에 문제가 있습니다. 플로우를 확인하세요"
+      }
+    },
+    "expiredDni": {
+      "title": "보관 기간이 지난 DNI",
+      "description": "{days}일이 지났고 방문 기록이 없는 DNI입니다. 더 이상 볼 수 없습니다.",
+      "count": "{count, plural, =0 {삭제할 항목 없음} other {삭제 대상 #건}}",
+      "erase": "DNI 삭제",
+      "cancel": "취소",
+      "confirmTitle": "DNI {count}건을 삭제할까요?",
+      "confirmBody": "되돌릴 수 없습니다. 고객 기록의 나머지는 유지됩니다.",
+      "done": "DNI {count}건을 삭제했습니다",
+      "error": "삭제하지 못했습니다."
     }
   },
   "Interactive": {
@@ -3213,6 +3319,13 @@
     "visits": {
       "invalid": "올바른 상태를 선택하세요.",
       "needsDate": "방문을 확정하려면 날짜와 시간을 입력하세요."
+    },
+    "assistant": {
+      "name": "40자 이내의 이름을 입력하세요.",
+      "text": "문구를 확인하세요. 비어 있거나 너무 길면 안 됩니다.",
+      "faqs": "각 FAQ에는 질문과 답변이 필요합니다.",
+      "hours": "시간을 확인하세요. 시작 시간이 종료 시간보다 빨라야 합니다.",
+      "noFlow": "먼저 Alonzo 플로우를 만드세요."
     }
   },
   "Leads": {

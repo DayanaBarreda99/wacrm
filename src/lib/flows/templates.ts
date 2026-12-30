@@ -324,6 +324,7 @@ const ALONZO: FlowTemplate = {
     max_reprompts: 2,
     on_timeout_hours: 24,
     on_exhaust: "handoff",
+    ai_answers: true,
   },
 };
 
