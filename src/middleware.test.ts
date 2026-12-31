@@ -138,3 +138,11 @@ describe("middleware — every dashboard route requires a session", () => {
     expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
   });
 });
+
+describe("middleware — the privacy policy is public", () => {
+  it("lets a signed-out visitor read it", async () => {
+    mockUser = null;
+    const res = await middleware(new NextRequest("https://app.test/privacidad"));
+    expect(res.headers.get("location")).toBeNull();
+  });
+});
