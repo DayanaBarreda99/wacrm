@@ -14,7 +14,7 @@
  */
 
 export const THEME_IDS = [
-  "alonzo",
+  "looma",
   "violet",
   "emerald",
   "cobalt",
@@ -24,7 +24,7 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "alonzo";
+export const DEFAULT_THEME: ThemeId = "looma";
 
 export const STORAGE_KEY = "wacrm.theme";
 
@@ -34,7 +34,7 @@ export const STORAGE_KEY = "wacrm.theme";
  * The CSS variables live in `src/app/globals.css` under
  * `html[data-mode="..."]` blocks (neutral surfaces only). Applied
  * at runtime via `document.documentElement.dataset.mode`. Light is
- * the default (it carries the brand's sillar neutrals); dark is opt-in.
+ * the default (it carries the brand's light neutrals); dark is opt-in.
  *
  * Persisted under its own localStorage key so it composes freely
  * with the accent choice (you can run Violet-light or Violet-dark).
@@ -68,10 +68,10 @@ export interface ThemeMeta {
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
   {
-    id: "alonzo",
-    name: "Wine and sillar",
-    tagline: "The Alonzo palette: wine on warm stone neutrals.",
-    swatch: "#7a2e3a",
+    id: "looma",
+    name: "LOOMA",
+    tagline: "The LOOMA palette: deep blue and orange.",
+    swatch: "#081a3d",
   },
   {
     id: "violet",

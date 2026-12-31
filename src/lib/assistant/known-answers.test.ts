@@ -81,6 +81,13 @@ describe("the flat", () => {
     expect(both("¿aceptan mascotas?")).toBeNull();
   });
 
+  it("counts the service room apart", () => {
+    const real = { ...flat, bedrooms: 3, features: "2 dormitorios con closet\nDormitorio principal con walk-in closet\nDormitorio de servicio" };
+    for (const q of ["¿cuántos dormitorios tiene?", "¿cuántas habitaciones son?", "cuantos cuartos tiene"]) {
+      expect(knownAnswer(q, { faqs, properties: [real] })).toMatch(/figura: 3 dormitorios más 1 de servicio\.$/);
+    }
+  });
+
   it("doesn't mention the bathrooms nobody confirmed", () => {
     expect(both("¿cuántos baños tiene?", "f")).toBeNull();
   });

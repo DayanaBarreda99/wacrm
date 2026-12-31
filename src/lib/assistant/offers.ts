@@ -129,11 +129,15 @@ export function formatPrice(property: Pick<Property, "price" | "currency">): str
   return property.price ? formatAmount(Number(property.price), property.currency) : null;
 }
 
+/** A service room listed on its own line isn't in the bedroom count. */
+const SERVICE_ROOM = /^(1 )?(dormitorio|habitacion|cuarto) de servicio$/;
+
 function facts(property: Property): string {
+  const service = featureLines(property).some((line) => SERVICE_ROOM.test(normalizeText(line)));
   return [
     property.area_m2 != null && `${property.area_m2} m²`,
     property.bedrooms != null &&
-      `${property.bedrooms} ${property.bedrooms === 1 ? "dormitorio" : "dormitorios"}`,
+      `${property.bedrooms} ${property.bedrooms === 1 ? "dormitorio" : "dormitorios"}${service ? " más 1 de servicio" : ""}`,
     property.bathrooms != null && `${property.bathrooms} ${property.bathrooms === 1 ? "baño" : "baños"}`,
   ]
     .filter(Boolean)

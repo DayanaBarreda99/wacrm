@@ -44,7 +44,7 @@ export function LeaveAccountCard({ memberCount }: { memberCount: number }) {
       }
       toast.success(t('leftToast', { account: accountName }));
       await refreshProfile();
-      router.replace('/dashboard');
+      router.replace('/inbox');
       router.refresh();
     } catch (err) {
       console.error('[LeaveAccountCard] leave error:', err);

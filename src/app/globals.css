@@ -66,7 +66,7 @@
  *
  *   1. MODE   (light / dark)  → neutral surfaces. Selected with
  *      `document.documentElement.dataset.mode`. Defaults to light.
- *   2. ACCENT (alonzo / …)    → the primary color only. Selected
+ *   2. ACCENT (looma / …)    → the primary color only. Selected
  *      with `document.documentElement.dataset.theme`.
  *
  * The two compose: any accent works in either mode. Neutral
@@ -92,32 +92,32 @@
 
 :root,
 html[data-mode="dark"] {
-  --background: #1c1818;
-  --foreground: #f7f2eb;
-  --card: #262020;
-  --card-2: #2d2626;
-  --card-foreground: #f7f2eb;
-  --popover: #262020;
-  --popover-foreground: #f7f2eb;
-  --secondary: #332b2a;
-  --secondary-foreground: #f7f2eb;
-  --muted: #332b2a;
-  --muted-foreground: #b5a9a2;
-  --accent: #332b2a;
-  --accent-foreground: #f7f2eb;
+  --background: #060f24;
+  --foreground: #f3f6fb;
+  --card: #0c1b3a;
+  --card-2: #112347;
+  --card-foreground: #f3f6fb;
+  --popover: #0c1b3a;
+  --popover-foreground: #f3f6fb;
+  --secondary: #16294f;
+  --secondary-foreground: #f3f6fb;
+  --muted: #16294f;
+  --muted-foreground: #a9b6cf;
+  --accent: #1b3160;
+  --accent-foreground: #f3f6fb;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #443a38;
-  --input: #443a38;
+  --border: #223a69;
+  --input: #2b4579;
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: #211c1c;
-  --sidebar-foreground: #f7f2eb;
-  --sidebar-accent: #332b2a;
-  --sidebar-accent-foreground: #f7f2eb;
-  --sidebar-border: #443a38;
+  --sidebar: #081a3d;
+  --sidebar-foreground: #f3f6fb;
+  --sidebar-accent: #1b3160;
+  --sidebar-accent-foreground: #f3f6fb;
+  --sidebar-border: #223a69;
   --status-good: #0ca30c;
   --status-warning: #fab219;
   --status-serious: #ec835a;
@@ -125,32 +125,32 @@ html[data-mode="dark"] {
 }
 
 html[data-mode="light"] {
-  --background: #faf7f2;
-  --foreground: #2b2626;
-  --card: #fffdfa;
-  --card-2: #f8f4ed;
-  --card-foreground: #2b2626;
-  --popover: #fffdfa;
-  --popover-foreground: #2b2626;
-  --secondary: #f4efe8;
-  --secondary-foreground: #2b2626;
-  --muted: #f4efe8;
-  --muted-foreground: #6e6460;
-  --accent: #efe7dc;
-  --accent-foreground: #2b2626;
+  --background: #f5f7fb;
+  --foreground: #1b2438;
+  --card: #ffffff;
+  --card-2: #f8fafd;
+  --card-foreground: #1b2438;
+  --popover: #ffffff;
+  --popover-foreground: #1b2438;
+  --secondary: #eef2f8;
+  --secondary-foreground: #1b2438;
+  --muted: #eef2f8;
+  --muted-foreground: #5a667d;
+  --accent: #e5ebf5;
+  --accent-foreground: #1b2438;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e5dcd1;
-  --input: #d8ccbe;
-  --chart-2: #a8845c;
-  --chart-3: #c2a988;
-  --chart-4: #d6c6b0;
-  --chart-5: #e5dcd1;
+  --border: #dde4ef;
+  --input: #c9d3e3;
+  --chart-2: #ea7d24;
+  --chart-3: #5b78ad;
+  --chart-4: #a3b4d1;
+  --chart-5: #dde4ef;
   --radius: 0.625rem;
-  --sidebar: #f4efe8;
-  --sidebar-foreground: #2b2626;
-  --sidebar-accent: #efe7dc;
-  --sidebar-accent-foreground: #2b2626;
-  --sidebar-border: #e5dcd1;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1b2438;
+  --sidebar-accent: #e5ebf5;
+  --sidebar-accent-foreground: #1b2438;
+  --sidebar-border: #dde4ef;
   --status-good: #0b7f0b;
   --status-warning: #946100;
   --status-serious: #c2532a;
@@ -185,31 +185,31 @@ html[data-mode="light"] {
 /* ---- ACCENT: primary color ---- */
 
 :root,
-html[data-theme="alonzo"] {
-  --primary: #7a2e3a;
-  --primary-foreground: #fbf7f1;
-  --primary-hover: #93404d;
-  --primary-soft: color-mix(in oklab, #7a2e3a 10%, transparent);
-  --primary-soft-2: color-mix(in oklab, #7a2e3a 18%, transparent);
-  --ring: #7a2e3a;
-  --chart-1: #7a2e3a;
-  --sidebar-primary: #7a2e3a;
-  --sidebar-primary-foreground: #fbf7f1;
-  --sidebar-ring: #7a2e3a;
+html[data-theme="looma"] {
+  --primary: #081a3d;
+  --primary-foreground: #ffffff;
+  --primary-hover: #16305f;
+  --primary-soft: color-mix(in oklab, #081a3d 10%, transparent);
+  --primary-soft-2: color-mix(in oklab, #081a3d 18%, transparent);
+  --ring: #ea7d24;
+  --chart-1: #081a3d;
+  --sidebar-primary: #081a3d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #ea7d24;
 }
 
-/* Wine is too dark to read as text on dark surfaces; use a lighter tint. */
-html[data-theme="alonzo"][data-mode="dark"] {
-  --primary: #d98f99;
-  --primary-foreground: #2b1418;
-  --primary-hover: #e4a7af;
-  --primary-soft: color-mix(in oklab, #d98f99 10%, transparent);
-  --primary-soft-2: color-mix(in oklab, #d98f99 18%, transparent);
-  --ring: #d98f99;
-  --chart-1: #d98f99;
-  --sidebar-primary: #d98f99;
-  --sidebar-primary-foreground: #2b1418;
-  --sidebar-ring: #d98f99;
+/* The blue disappears on dark surfaces; there the orange leads. */
+html[data-theme="looma"][data-mode="dark"] {
+  --primary: #ea7d24;
+  --primary-foreground: #081a3d;
+  --primary-hover: #f2954a;
+  --primary-soft: color-mix(in oklab, #ea7d24 10%, transparent);
+  --primary-soft-2: color-mix(in oklab, #ea7d24 18%, transparent);
+  --ring: #ea7d24;
+  --chart-1: #ea7d24;
+  --sidebar-primary: #ea7d24;
+  --sidebar-primary-foreground: #081a3d;
+  --sidebar-ring: #ea7d24;
 }
 
 html[data-theme="violet"] {
@@ -279,6 +279,21 @@ html[data-theme="rose"] {
   --sidebar-primary: oklch(0.645 0.22 16);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(0.645 0.22 16);
+}
+
+/* ---- The brand blue (menu, logo panel), the same in every mode and accent.
+ * White on it reads 17:1 and the orange 6:1, both fine as text. ---- */
+.brand-surface {
+  --card: #081a3d;
+  --card-foreground: #ffffff;
+  --foreground: #ffffff;
+  --muted: #16294f;
+  --muted-foreground: #c3cde0;
+  --border: #1f3563;
+  --primary: #ea7d24;
+  --primary-foreground: #081a3d;
+  --ring: #ea7d24;
+  --color-amber-300: #fcd34d;
 }
 
 @layer base {

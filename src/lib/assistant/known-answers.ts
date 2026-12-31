@@ -81,6 +81,9 @@ function featureAnswer(text: string, property: Property): string | null {
     return about.every((w) => has(inLine, w)) && how.every((w) => ANSWERS.some(([asked, answer]) => asked.test(w) && answer.test(line)));
   });
   if (lines.length === 0) return null;
+  // "How many bedrooms?" wants the total, not each line that has a number.
+  const total = lines.find((line) => /^\d+ dormitorios? más /.test(line));
+  if (total && how.length > 0 && about.join() === words("habitacion")[0]) lines.splice(0, lines.length, total);
   const listed = lines.map((l) => partAsked(l, how)).map((l) => l.replace(/\.$/, "").replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()));
   return `En la información de ${property.name} figura: ${listed.join("; ")}.`;
 }
