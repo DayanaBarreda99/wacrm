@@ -609,7 +609,9 @@
         "email": "Email",
         "company": "Company",
         "tags": "Tags",
-        "createdAt": "Created"
+        "createdAt": "Created",
+        "property": "Property",
+        "status": "Status"
       },
       "loading": "Loading contacts...",
       "noContactsMatch": "No contacts match your filters.",
@@ -633,7 +635,12 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "reportBtn": "Create report",
+      "filterByStatus": "Filter by status",
+      "filterByProperty": "Filter by property",
+      "allStatuses": "All statuses",
+      "allProperties": "All properties"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -3325,7 +3332,9 @@
     "leads": {
       "invalid": "Check the client data.",
       "dniForbidden": "Only administrators and the assigned advisor can see the full ID number.",
-      "dniExpired": "This ID number passed its retention time and can no longer be viewed."
+      "dniExpired": "This ID number passed its retention time and can no longer be viewed.",
+      "reportInvalid": "Choose a weekly or monthly report.",
+      "reportSummary": "The summary could not be prepared."
     },
     "visits": {
       "invalid": "Choose a valid status.",
@@ -3357,7 +3366,9 @@
       "looking_for": "Looking for",
       "zone": "Area",
       "budget": "Budget",
-      "interest": "Interest"
+      "interest": "Interest",
+      "status": "Status",
+      "lost_reason": "Reason"
     },
     "interests": {
       "explorer": "Explorer",
@@ -3373,7 +3384,16 @@
     "hideDni": "Hide",
     "dniError": "Could not show the ID number.",
     "noVisit": "None",
-    "noProperty": "No property"
+    "noProperty": "No property",
+    "statuses": {
+      "new": "New",
+      "interested": "Interested",
+      "visit_scheduled": "Visit scheduled",
+      "not_interested": "Not interested",
+      "no_reply": "No reply"
+    },
+    "noStatus": "No status",
+    "statusSaved": "Status updated"
   },
   "Visits": {
     "title": "Visits",
@@ -3404,5 +3424,30 @@
     "saved": "Visit updated",
     "confirmedToast": "Visit confirmed. Now tell the client in the chat.",
     "saveError": "Could not update the visit."
+  },
+  "LeadReport": {
+    "weekly": "Weekly report",
+    "monthly": "Monthly report",
+    "week": "Last 7 days",
+    "month": "Last 30 days",
+    "range": "{from} to {to}",
+    "back": "Contacts",
+    "print": "Print or save as PDF",
+    "loadError": "The report could not be created.",
+    "retry": "Try again",
+    "total": "People who wrote",
+    "byProperty": "By property",
+    "questions": "Common questions",
+    "reasons": "Reasons for no interest",
+    "toCall": "Who to call",
+    "nobody": "Nobody wrote in this period.",
+    "noQuestions": "There were no questions in this period.",
+    "noReasons": "Nobody gave a reason in this period.",
+    "nobodyToCall": "Nobody is pending.",
+    "unnamed": "Unnamed",
+    "lastWrote": "wrote on {date}",
+    "aiLoading": "Preparing the summary…",
+    "aiOff": "Connect an AI in AI Agents to see this summary.",
+    "aiFailed": "The AI could not prepare this summary. Create the report again."
   }
 }

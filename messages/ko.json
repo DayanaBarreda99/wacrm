@@ -609,7 +609,9 @@
         "email": "이메일",
         "company": "회사",
         "tags": "태그",
-        "createdAt": "생성일"
+        "createdAt": "생성일",
+        "property": "매물",
+        "status": "상태"
       },
       "loading": "연락처를 불러오는 중...",
       "noContactsMatch": "필터와 일치하는 연락처가 없습니다.",
@@ -633,7 +635,12 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
-      "selectContact": "{name} 선택"
+      "selectContact": "{name} 선택",
+      "reportBtn": "보고서 만들기",
+      "filterByStatus": "상태별 필터",
+      "filterByProperty": "매물별 필터",
+      "allStatuses": "모든 상태",
+      "allProperties": "모든 매물"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -3325,7 +3332,9 @@
     "leads": {
       "invalid": "고객 정보를 확인하세요.",
       "dniForbidden": "관리자와 배정된 상담원만 전체 신분증 번호를 볼 수 있습니다.",
-      "dniExpired": "이 신분증 번호는 보관 기간이 지나 더 이상 볼 수 없습니다."
+      "dniExpired": "이 신분증 번호는 보관 기간이 지나 더 이상 볼 수 없습니다.",
+      "reportInvalid": "주간 또는 월간 보고서를 선택하세요.",
+      "reportSummary": "요약을 준비하지 못했습니다."
     },
     "visits": {
       "invalid": "올바른 상태를 선택하세요.",
@@ -3357,7 +3366,9 @@
       "looking_for": "찾는 것",
       "zone": "지역",
       "budget": "예산",
-      "interest": "관심도"
+      "interest": "관심도",
+      "status": "상태",
+      "lost_reason": "이유"
     },
     "interests": {
       "explorer": "탐색 중",
@@ -3373,7 +3384,16 @@
     "hideDni": "숨기기",
     "dniError": "신분증 번호를 표시하지 못했습니다.",
     "noVisit": "없음",
-    "noProperty": "매물 없음"
+    "noProperty": "매물 없음",
+    "statuses": {
+      "new": "신규",
+      "interested": "관심 있음",
+      "visit_scheduled": "방문 예약",
+      "not_interested": "관심 없음",
+      "no_reply": "응답 없음"
+    },
+    "noStatus": "상태 없음",
+    "statusSaved": "상태가 업데이트되었습니다"
   },
   "Visits": {
     "title": "방문",
@@ -3404,5 +3424,30 @@
     "saved": "방문이 업데이트되었습니다",
     "confirmedToast": "방문이 확정되었습니다. 이제 채팅으로 고객에게 알려 주세요.",
     "saveError": "방문을 업데이트하지 못했습니다."
+  },
+  "LeadReport": {
+    "weekly": "주간 보고서",
+    "monthly": "월간 보고서",
+    "week": "최근 7일",
+    "month": "최근 30일",
+    "range": "{from} ~ {to}",
+    "back": "연락처",
+    "print": "인쇄 또는 PDF 저장",
+    "loadError": "보고서를 만들지 못했습니다.",
+    "retry": "다시 시도",
+    "total": "메시지를 보낸 사람",
+    "byProperty": "매물별",
+    "questions": "자주 묻는 질문",
+    "reasons": "관심 없는 이유",
+    "toCall": "연락할 사람",
+    "nobody": "이 기간에 메시지를 보낸 사람이 없습니다.",
+    "noQuestions": "이 기간에 질문이 없었습니다.",
+    "noReasons": "이 기간에 이유를 밝힌 사람이 없습니다.",
+    "nobodyToCall": "대기 중인 사람이 없습니다.",
+    "unnamed": "이름 없음",
+    "lastWrote": "{date}에 메시지 보냄",
+    "aiLoading": "요약 준비 중…",
+    "aiOff": "이 요약을 보려면 AI 에이전트에서 AI를 연결하세요.",
+    "aiFailed": "AI가 요약을 준비하지 못했습니다. 보고서를 다시 만들어 주세요."
   }
 }

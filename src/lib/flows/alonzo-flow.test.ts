@@ -164,7 +164,7 @@ describe("requesting a visit", () => {
     expect(h.sent.at(-4)!.text).toBe("¡Un gusto, Ana Quispe! Te dejo la información y fotos de la propiedad");
     await tap("Agendar visita");
     expect(last().text).toBe(CONSENT_TEXT);
-    expect(lead()).toMatchObject({ interest: "interested" });
+    expect(lead()).toMatchObject({ interest: "interested", status: "interested" });
     expect(lead().consent_at).toBeUndefined();
     await tap("Sí, acepto");
     expect(lead()).toMatchObject({ consent_text: CONSENT_TEXT });
@@ -180,7 +180,7 @@ describe("requesting a visit", () => {
     expect(h.tables.visits).toEqual([
       expect.objectContaining({ contact_id: "ct", property_id: "p-house", requested_text: "sábado a las 10" }),
     ]);
-    expect(lead()).toMatchObject({ full_name: "Ana Quispe", interest: "priority", dni_last4: "2010", property_id: "p-house" });
+    expect(lead()).toMatchObject({ full_name: "Ana Quispe", interest: "priority", status: "visit_scheduled", dni_last4: "2010", property_id: "p-house" });
     expect(h.tables.notifications.map((n) => [n.user_id, n.type])).toEqual([
       ["owner", "visit_requested"],
       ["advisor", "visit_requested"],
@@ -213,6 +213,17 @@ describe("requesting a visit", () => {
     expect(h.tables.conversations[0].ai_autoreply_disabled).toBe(true);
     expect(h.tables.notifications[0].type).toBe("human_requested");
     expect(last().text).toContain("asesor");
+  });
+
+  it("says goodbye when the client is no longer interested", async () => {
+    await say("hola");
+    await say("Ana");
+    await tap("Casa");
+    await tap("Agendar visita");
+    await say("ya no me interesa, está muy caro");
+    expect(last().text).toContain("¡Gracias por escribirnos, Ana!");
+    expect(h.tables.visits ?? []).toEqual([]);
+    expect(h.tables.notifications ?? []).toEqual([]);
   });
 
   it("does not ask for the DNI when the client prefers an advisor", async () => {

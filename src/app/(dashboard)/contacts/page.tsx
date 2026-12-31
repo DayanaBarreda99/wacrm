@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
@@ -49,7 +50,23 @@ import {
   SlidersHorizontal,
   Filter,
   X,
+  FileText,
 } from 'lucide-react';
+import { LeadStatusBadge, LeadStatusSelect } from '@/components/leads/lead-status';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  LEAD_STATUSES,
+  leadStatus,
+  leadStatusFilter,
+  type LeadProfile,
+  type LeadStatus,
+} from '@/lib/assistant/lead-types';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
@@ -67,13 +84,23 @@ import { pageAfterRangeError, pageAfterShrink } from '@/lib/contacts/page-bounds
 
 const PAGE_SIZE = 25;
 
+type LeadRow = Pick<
+  LeadProfile,
+  'contact_id' | 'full_name' | 'property_id' | 'status' | 'status_manual' | 'awaiting_since'
+>;
+
 interface ContactWithTags extends Contact {
   tags?: Tag[];
+  /** Absent for contacts added by hand who never wrote. */
+  lead?: LeadRow;
 }
+
+const ALL = 'all';
 
 export default function ContactsPage() {
   const t = useTranslations('Contacts.page');
   const locale = useLocale();
+  const tLeads = useTranslations('Leads');
   const tGate = useTranslations('GatedButton');
   const supabase = createClient();
   const canEdit = useCan('send-messages');
@@ -87,6 +114,9 @@ export default function ContactsPage() {
   // Tag filter — contacts shown must have ANY of these tags (OR).
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [countryCode, setCountryCode] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<LeadStatus | typeof ALL>(ALL);
+  const [propertyFilter, setPropertyFilter] = useState<string>(ALL);
+  const [properties, setProperties] = useState<{ id: string; name: string }[]>([]);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -145,7 +175,8 @@ export default function ContactsPage() {
     let count: number;
     let countIsExact = true;
 
-    if (selectedTagIds.length > 0) {
+    const byLead = statusFilter !== ALL || propertyFilter !== ALL;
+    if (selectedTagIds.length > 0 && !byLead) {
       // Tag filter active — resolve it server-side (join + distinct +
       // windowed total count + pagination) so a tag covering many
       // contacts can't silently truncate the result or overflow an IN
@@ -168,15 +199,30 @@ export default function ContactsPage() {
       count = rows.length > 0 ? Number(rows[0].total_count) : 0;
       countIsExact = rows.length > 0;
     } else {
+      // An inner join keeps only the contacts whose joined rows match.
+      const joins = [
+        '*',
+        ...(byLead ? ['lead_profiles!inner(contact_id)'] : []),
+        ...(selectedTagIds.length > 0 ? ['contact_tags!inner(tag_id)'] : []),
+      ];
       let query = supabase
         .from('contacts')
-        .select('*', { count: 'exact' })
+        .select(joins.join(', '), { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(from, to);
 
       const searchFilter = contactSearchFilter(term, { includeEmail: true });
       if (searchFilter) query = query.or(searchFilter);
       if (phonePattern) query = query.like('phone_normalized', phonePattern);
+      if (propertyFilter !== ALL) {
+        query = query.eq('lead_profiles.property_id', propertyFilter);
+      }
+      if (statusFilter !== ALL) {
+        query = query.or(leadStatusFilter(statusFilter), { referencedTable: 'lead_profiles' });
+      }
+      if (selectedTagIds.length > 0) {
+        query = query.in('contact_tags.tag_id', selectedTagIds);
+      }
 
       const { data, count: exactCount, error } = await query;
       if (seq !== fetchSeq.current) return; // superseded by a newer fetch
@@ -192,7 +238,7 @@ export default function ContactsPage() {
         setLoading(false);
         return;
       }
-      contactRows = data ?? [];
+      contactRows = (data ?? []) as unknown as Contact[];
       count = exactCount ?? 0;
     }
 
@@ -212,11 +258,17 @@ export default function ContactsPage() {
 
     // Fetch tags for these contacts
     const contactIds = contactRows.map((c) => c.id);
-    const { data: contactTags } = await supabase
-      .from('contact_tags')
-      .select('contact_id, tag_id')
-      .in('contact_id', contactIds);
+    const [{ data: contactTags }, { data: leads, error: leadsError }] = await Promise.all([
+      supabase.from('contact_tags').select('contact_id, tag_id').in('contact_id', contactIds),
+      supabase
+        .from('lead_profiles')
+        .select('contact_id, full_name, property_id, status, status_manual, awaiting_since')
+        .in('contact_id', contactIds),
+    ]);
     if (seq !== fetchSeq.current) return; // superseded by a newer fetch
+
+    if (leadsError) toast.error(t('toastFailedLoad'));
+    const leadByContact = new Map(((leads ?? []) as LeadRow[]).map((l) => [l.contact_id, l]));
 
     const tagsByContact: Record<string, string[]> = {};
     contactTags?.forEach((ct) => {
@@ -226,6 +278,7 @@ export default function ContactsPage() {
 
     const enriched: ContactWithTags[] = contactRows.map((c) => ({
       ...c,
+      lead: leadByContact.get(c.id),
       tags: (tagsByContact[c.id] ?? [])
         .map((tid) => tagsMap[tid])
         .filter(Boolean),
@@ -233,7 +286,17 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t]);
+  }, [
+    supabase,
+    page,
+    search,
+    selectedTagIds,
+    countryCode,
+    statusFilter,
+    propertyFilter,
+    tagsMap,
+    t,
+  ]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -248,6 +311,28 @@ export default function ContactsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchContacts();
   }, [fetchContacts]);
+
+  useEffect(() => {
+    void supabase
+      .from('properties')
+      .select('id, name')
+      .order('name')
+      .then(({ data }) => setProperties(data ?? []));
+  }, [supabase]);
+
+  async function changeStatus(contactId: string, status: LeadStatus) {
+    const res = await fetch(`/api/leads/${contactId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      toast.error(tLeads('saveError'));
+      return;
+    }
+    toast.success(tLeads('statusSaved'));
+    void fetchContacts();
+  }
 
   function openAddForm() {
     setEditContact(null);
@@ -350,7 +435,13 @@ export default function ContactsPage() {
     a.name.localeCompare(b.name)
   );
   const hasActiveFilters =
-    search.trim().length > 0 || selectedTagIds.length > 0 || countryCode !== null;
+    search.trim().length > 0 || selectedTagIds.length > 0 ||
+    countryCode !== null ||
+    statusFilter !== ALL ||
+    propertyFilter !== ALL;
+
+  const propertyName = (contact: ContactWithTags) =>
+    properties.find((p) => p.id === contact.lead?.property_id)?.name;
 
   function toggleTagFilter(tagId: string) {
     setSelectedTagIds((prev) =>
@@ -376,7 +467,16 @@ export default function ContactsPage() {
             {totalCount > 0 ? t('subtitle', { count: totalCount }) : t('subtitleZero')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/contacts/report" />}
+            className="border-border text-foreground hover:bg-muted"
+          >
+            <FileText className="size-4" />
+            {t('reportBtn')}
+          </Button>
           {canEditSettings && (
             <Button
               variant="outline"
@@ -411,7 +511,7 @@ export default function ContactsPage() {
 
       {/* Search + tag filter */}
       <div className="space-y-2">
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <Input
@@ -426,6 +526,31 @@ export default function ContactsPage() {
               className="pl-8 bg-card border-border text-foreground placeholder:text-muted-foreground"
             />
           </div>
+
+          <FilterSelect
+            label={t('filterByStatus')}
+            value={statusFilter}
+            onChange={(next) => {
+              setStatusFilter(next as LeadStatus | typeof ALL);
+              setPage(0);
+            }}
+            options={[
+              { value: ALL, label: t('allStatuses') },
+              ...LEAD_STATUSES.map((s) => ({ value: s, label: tLeads(`statuses.${s}`) })),
+            ]}
+          />
+          <FilterSelect
+            label={t('filterByProperty')}
+            value={propertyFilter}
+            onChange={(next) => {
+              setPropertyFilter(next);
+              setPage(0);
+            }}
+            options={[
+              { value: ALL, label: t('allProperties') },
+              ...properties.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
 
           <Popover>
             <PopoverTrigger
@@ -578,10 +703,12 @@ export default function ContactsPage() {
                 />
               </TableHead>
               <TableHead className="text-muted-foreground">{t('tableColumns.name')}</TableHead>
-              <TableHead className="text-muted-foreground">{t('tableColumns.phone')}</TableHead>
-              <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.email')}</TableHead>
-              <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.company')}</TableHead>
-              <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.tags')}</TableHead>
+              <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.phone')}</TableHead>
+              <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.property')}</TableHead>
+              <TableHead className="text-muted-foreground">{t('tableColumns.status')}</TableHead>
+              <TableHead className="text-muted-foreground hidden xl:table-cell">{t('tableColumns.email')}</TableHead>
+              <TableHead className="text-muted-foreground hidden 2xl:table-cell">{t('tableColumns.company')}</TableHead>
+              <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.tags')}</TableHead>
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.createdAt')}</TableHead>
               <TableHead className="text-muted-foreground w-12" />
             </TableRow>
@@ -589,7 +716,7 @@ export default function ContactsPage() {
           <TableBody>
             {loading ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={10} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="size-6 animate-spin text-primary" />
                     <p className="text-sm text-muted-foreground">{t('loading')}</p>
@@ -598,7 +725,7 @@ export default function ContactsPage() {
               </TableRow>
             ) : contacts.length === 0 ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={10} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Users className="size-8 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
@@ -637,18 +764,41 @@ export default function ContactsPage() {
                     />
                   </TableCell>
                   <TableCell className="text-foreground font-medium">
-                    {contact.name || <span className="text-muted-foreground italic">{t('unnamed')}</span>}
+                    {contact.lead?.full_name || contact.name || (
+                      <span className="text-muted-foreground italic">{t('unnamed')}</span>
+                    )}
+                    <span className="block text-xs font-normal text-muted-foreground md:hidden">
+                      {contact.phone}
+                    </span>
+                    <span className="block text-xs font-normal whitespace-normal text-muted-foreground md:hidden">
+                      {propertyName(contact)}
+                    </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground font-mono text-xs">
+                  <TableCell className="text-muted-foreground hidden md:table-cell font-mono text-xs">
                     {contact.phone}
                   </TableCell>
-                  <TableCell className="text-muted-foreground hidden md:table-cell text-sm">
+                  <TableCell className="text-foreground hidden md:table-cell text-sm">
+                    {propertyName(contact) || <span className="text-muted-foreground">-</span>}
+                  </TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    {canEdit ? (
+                      <LeadStatusSelect
+                        status={contact.lead ? leadStatus(contact.lead) : null}
+                        onChange={(next) => void changeStatus(contact.id, next)}
+                      />
+                    ) : contact.lead ? (
+                      <LeadStatusBadge status={leadStatus(contact.lead)} />
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground hidden xl:table-cell text-sm">
                     {contact.email || <span className="text-muted-foreground">-</span>}
                   </TableCell>
-                  <TableCell className="text-muted-foreground hidden lg:table-cell text-sm">
+                  <TableCell className="text-muted-foreground hidden 2xl:table-cell text-sm">
                     {contact.company || <span className="text-muted-foreground">-</span>}
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">
+                  <TableCell className="hidden lg:table-cell">
                     <div className="flex flex-wrap gap-1">
                       {contact.tags && contact.tags.length > 0 ? (
                         contact.tags.slice(0, 3).map((tag) => (
@@ -864,5 +1014,32 @@ export default function ContactsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <Select items={options} value={value} onValueChange={(next) => next && onChange(next)}>
+      <SelectTrigger aria-label={label} className="w-full border-border bg-card sm:w-52">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

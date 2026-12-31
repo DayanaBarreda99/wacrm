@@ -20,6 +20,7 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { trackOutbound } from '@/lib/assistant/leads';
 
 import {
   sendTextMessage,
@@ -527,6 +528,8 @@ export async function sendMessageToConversation(
     })
     .eq('id', conversationId)
     .eq('account_id', accountId);
+
+  await trackOutbound(supabaseAdmin(), { accountId, contactId: contact.id });
 
   // The agent stepping in is the strongest "yield, human is here" signal:
   // stop the bot on this thread and pause any active Flow run for this

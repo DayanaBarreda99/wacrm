@@ -67,6 +67,7 @@ import {
 import { handOverToAdvisor } from "@/lib/assistant/handoff";
 import {
   alertAdvisors,
+  chooseProperty,
   loadLead,
   raiseInterest,
   requestVisit,
@@ -791,7 +792,7 @@ async function applyReplyEffect(
     case "save_dni":
       return saveDni(db, leadRef(run), effect.dni);
     case "choose_property":
-      return saveLead(db, leadRef(run), { property_id: effect.property_id });
+      return chooseProperty(db, leadRef(run), effect.property_id);
   }
 }
 
@@ -1132,7 +1133,7 @@ async function advanceFromNodeKey(
         if (shortcut) {
           if (shortcut.vars) await setVars(db, run, shortcut.vars);
           if (shortcut.property_id) {
-            await saveLead(db, leadRef(run), { property_id: shortcut.property_id });
+            await chooseProperty(db, leadRef(run), shortcut.property_id);
           }
           currentKey = shortcut.next;
           continue;

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 
 import { VISIT_STATUSES, type VisitStatus } from '@/lib/assistant/lead-types'
+import { loadLead, saveLead, statusPatch } from '@/lib/assistant/leads'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
@@ -33,6 +34,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .maybeSingle()
     if (error) throw new Error(error.message)
     if (!data) return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
+
+    // Called off: the client is back to being interested, unless set by hand.
+    if (body.status === 'cancelled') {
+      const ref = { accountId, contactId: data.contact_id as string }
+      const lead = await loadLead(supabaseAdmin(), ref)
+      if (lead?.status === 'visit_scheduled' && !lead.status_manual) {
+        await saveLead(supabaseAdmin(), ref, statusPatch({ ...lead, status: 'new' }, 'interested'))
+      }
+    }
     return NextResponse.json({ visit: data })
   } catch (err) {
     return toErrorResponse(err)

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { trackOutbound } from '@/lib/assistant/leads';
 import {
   phoneVariants,
   isRecipientNotAllowedError,
@@ -104,6 +105,7 @@ export async function persistBotMessage(
   args: {
     accountId: string;
     conversationId: string;
+    contactId: string;
     row: Record<string, unknown>;
     lastMessageText: string;
   }
@@ -127,4 +129,6 @@ export async function persistBotMessage(
     })
     .eq('id', args.conversationId)
     .eq('account_id', args.accountId);
+
+  await trackOutbound(db, args);
 }

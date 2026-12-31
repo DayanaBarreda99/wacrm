@@ -609,7 +609,9 @@
         "email": "E-mail",
         "company": "Empresa",
         "tags": "Tags",
-        "createdAt": "Criado em"
+        "createdAt": "Criado em",
+        "property": "Imóvel",
+        "status": "Status"
       },
       "loading": "Carregando contatos...",
       "noContactsMatch": "Nenhum contato corresponde aos seus filtros.",
@@ -633,7 +635,12 @@
       "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
-      "selectContact": "Selecionar {name}"
+      "selectContact": "Selecionar {name}",
+      "reportBtn": "Gerar relatório",
+      "filterByStatus": "Filtrar por status",
+      "filterByProperty": "Filtrar por imóvel",
+      "allStatuses": "Todos os status",
+      "allProperties": "Todos os imóveis"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -3325,7 +3332,9 @@
     "leads": {
       "invalid": "Verifique os dados do cliente.",
       "dniForbidden": "Somente administradores e o corretor responsável podem ver o DNI completo.",
-      "dniExpired": "Este DNI passou do prazo de retenção e não pode mais ser visto."
+      "dniExpired": "Este DNI passou do prazo de retenção e não pode mais ser visto.",
+      "reportInvalid": "Escolha um relatório semanal ou mensal.",
+      "reportSummary": "Não foi possível preparar o resumo."
     },
     "visits": {
       "invalid": "Escolha um status válido.",
@@ -3357,7 +3366,9 @@
       "looking_for": "O que procura",
       "zone": "Região",
       "budget": "Orçamento",
-      "interest": "Interesse"
+      "interest": "Interesse",
+      "status": "Status",
+      "lost_reason": "Motivo"
     },
     "interests": {
       "explorer": "Explorador",
@@ -3373,7 +3384,16 @@
     "hideDni": "Ocultar",
     "dniError": "Não foi possível mostrar o DNI.",
     "noVisit": "Nenhuma",
-    "noProperty": "Sem imóvel"
+    "noProperty": "Sem imóvel",
+    "statuses": {
+      "new": "Novo",
+      "interested": "Interessado",
+      "visit_scheduled": "Visita agendada",
+      "not_interested": "Não interessado",
+      "no_reply": "Sem resposta"
+    },
+    "noStatus": "Sem status",
+    "statusSaved": "Status atualizado"
   },
   "Visits": {
     "title": "Visitas",
@@ -3404,5 +3424,30 @@
     "saved": "Visita atualizada",
     "confirmedToast": "Visita confirmada. Agora avise o cliente no chat.",
     "saveError": "Não foi possível atualizar a visita."
+  },
+  "LeadReport": {
+    "weekly": "Relatório semanal",
+    "monthly": "Relatório mensal",
+    "week": "Últimos 7 dias",
+    "month": "Últimos 30 dias",
+    "range": "De {from} a {to}",
+    "back": "Contatos",
+    "print": "Imprimir ou salvar PDF",
+    "loadError": "Não foi possível gerar o relatório.",
+    "retry": "Tentar novamente",
+    "total": "Pessoas que escreveram",
+    "byProperty": "Por imóvel",
+    "questions": "Perguntas frequentes",
+    "reasons": "Motivos de desinteresse",
+    "toCall": "Para quem ligar",
+    "nobody": "Ninguém escreveu neste período.",
+    "noQuestions": "Não houve perguntas neste período.",
+    "noReasons": "Ninguém deu um motivo neste período.",
+    "nobodyToCall": "Não há ninguém pendente.",
+    "unnamed": "Sem nome",
+    "lastWrote": "escreveu em {date}",
+    "aiLoading": "Preparando o resumo…",
+    "aiOff": "Conecte uma IA em Agentes de IA para ver este resumo.",
+    "aiFailed": "A IA não conseguiu preparar este resumo. Gere o relatório novamente."
   }
 }

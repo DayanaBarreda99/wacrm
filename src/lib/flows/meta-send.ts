@@ -83,6 +83,7 @@ async function engineSendBase(
   await persistBotMessage(db, {
     accountId: args.accountId,
     conversationId: args.conversationId,
+    contactId: args.contactId,
     ...message(waMessageId),
   })
 

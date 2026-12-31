@@ -14,7 +14,7 @@ import {
 } from "@/lib/assistant/offers";
 import { knownAnswer } from "@/lib/assistant/known-answers";
 import type { Faq } from "@/lib/assistant/settings";
-import { asksIfBot, asksPrice, declines, saysGoodbye, wantsVisit, yesOrNo } from "@/lib/assistant/intent";
+import { asksIfBot, asksPrice, declines, losesInterest, saysGoodbye, wantsVisit, yesOrNo } from "@/lib/assistant/intent";
 import {
   cleanName,
   findSchedule,
@@ -396,7 +396,7 @@ export function planReply(
     const answersFit = !!visitOption(node) && decision.kind === "advance";
     // "Ok, gracias" is a yes; "gracias" alone is not.
     const leaves = saysGoodbye(text) && yesOrNo(text) !== "yes";
-    if (leaves || (!answersFit && declines(text))) {
+    if (leaves || (!answersFit && (declines(text) || losesInterest(text)))) {
       return { then: "goodbye", say: goodbyeText(vars, { unsent: hasUnsentRequest(node, nodes) }) };
     }
   }

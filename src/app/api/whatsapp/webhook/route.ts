@@ -26,6 +26,7 @@ import {
 import { isSignedByAccountApp } from '@/lib/whatsapp/app-binding'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
+import { trackInbound } from '@/lib/assistant/leads'
 import { dispatchInboundToFlows, isAwaitingDni } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
@@ -856,6 +857,12 @@ async function processMessage(
   // so the broadcast's `replied_count` advances (via the aggregate
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
+
+  await trackInbound(
+    supabaseAdmin(),
+    { accountId, contactId: contactRecord.id },
+    interactiveReplyId ? null : contentText
+  )
 
   // ============================================================
   // Flow runner dispatch.

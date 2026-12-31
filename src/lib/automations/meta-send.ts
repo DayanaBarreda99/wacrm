@@ -180,6 +180,7 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   await persistBotMessage(db, {
     accountId: input.accountId,
     conversationId: input.conversationId,
+    contactId: input.contactId,
     row: {
       content_type,
       content_text,

@@ -147,6 +147,15 @@ describe('editing the record', () => {
 })
 
 describe('visits', () => {
+  it('puts the client back to interested when the visit is called off', async () => {
+    h.tables.lead_profiles[0].status = 'visit_scheduled'
+    expect((await visit({ status: 'cancelled' })).status).toBe(200)
+    expect(h.tables.lead_profiles[0].status).toBe('interested')
+    Object.assign(h.tables.lead_profiles[0], { status: 'visit_scheduled', status_manual: true })
+    await visit({ status: 'cancelled' })
+    expect(h.tables.lead_profiles[0].status).toBe('visit_scheduled')
+  })
+
   it('needs a date to confirm', async () => {
     expect((await visit({ status: 'confirmed' })).status).toBe(400)
     expect((await visit({ status: 'confirmed', scheduled_at: 'nope' })).status).toBe(400)

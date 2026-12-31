@@ -4,7 +4,16 @@ export type LeadInterest = (typeof LEAD_INTERESTS)[number];
 export const VISIT_STATUSES = ["pending", "confirmed", "done", "cancelled"] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
 
-/** Row of `lead_profiles` (migration 076). */
+export const LEAD_STATUSES = [
+  "new",
+  "interested",
+  "visit_scheduled",
+  "not_interested",
+  "no_reply",
+] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+/** Row of `lead_profiles` (migrations 076 and 079). */
 export interface LeadProfile {
   contact_id: string;
   account_id: string;
@@ -18,6 +27,42 @@ export interface LeadProfile {
   consent_text: string | null;
   dni_last4: string | null;
   dni_saved_at: string | null;
+  status: LeadStatus;
+  /** Set by hand: only a new visit request moves it. */
+  status_manual: boolean;
+  lost_reason: string | null;
+  status_changed_at: string;
+  /** Our first message the client hasn't answered. */
+  awaiting_since: string | null;
+}
+
+/** Silence that turns a new or interested client into "no reply". */
+export const NO_REPLY_HOURS = 48;
+
+const silentBefore = (now: Date) => new Date(now.getTime() - NO_REPLY_HOURS * 60 * 60 * 1000);
+
+/** The status to show: what is stored, or "no reply" after a long silence. */
+export function leadStatus(
+  lead: Pick<LeadProfile, "status" | "status_manual" | "awaiting_since">,
+  now: Date = new Date(),
+): LeadStatus {
+  const canGoSilent = !lead.status_manual && (lead.status === "new" || lead.status === "interested");
+  const silent = !!lead.awaiting_since && Date.parse(lead.awaiting_since) < silentBefore(now).getTime();
+  return canGoSilent && silent ? "no_reply" : lead.status;
+}
+
+/** `leadStatus` as a PostgREST `or` filter on `lead_profiles`. */
+export function leadStatusFilter(status: LeadStatus, now: Date = new Date()): string {
+  const limit = silentBefore(now).toISOString();
+  if (status === "no_reply") {
+    return `status.eq.no_reply,and(status.in.(new,interested),status_manual.is.false,awaiting_since.lt."${limit}")`;
+  }
+  if (status === "new" || status === "interested") {
+    return ["status_manual.is.true", "awaiting_since.is.null", `awaiting_since.gte."${limit}"`]
+      .map((rule) => `and(status.eq.${status},${rule})`)
+      .join(",");
+  }
+  return `status.eq.${status}`;
 }
 
 /** Row of `visits` (migration 076). */

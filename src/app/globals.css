@@ -323,3 +323,15 @@ html[data-theme="rose"] {
     @apply font-sans;
   }
 }
+/* Printing the report: the page alone, on as many sheets as it takes. */
+@media print {
+  body:has(.report) :is(aside, header) {
+    display: none;
+  }
+  body:has(.report) :is(div, main):has(.report) {
+    display: block;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+  }
+}

@@ -2,11 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { encrypt } from "@/lib/whatsapp/encryption";
 import { isValidDni, maskDni } from "./dni";
+import { lossReason, losesInterest } from "./intent";
 import {
   LEAD_INTERESTS,
+  LEAD_STATUSES,
   isDniExpired,
   type LeadInterest,
   type LeadProfile,
+  type LeadStatus,
   type Visit,
 } from "./lead-types";
 
@@ -44,6 +47,73 @@ export async function saveLead(
   check(error, "saveLead");
 }
 
+/**
+ * What the bot writes to move a client along; empty when it must not. A
+ * status set by hand stays until the client asks for a visit, and browsing
+ * again doesn't undo a visit already asked for.
+ */
+export function statusPatch(
+  lead: Pick<LeadProfile, "status" | "status_manual"> | null,
+  next: LeadStatus,
+  reason: string | null = null,
+): Partial<LeadProfile> {
+  const current = lead?.status ?? "new";
+  if (lead?.status_manual && next !== "visit_scheduled") return {};
+  if (next === "interested" && current === "visit_scheduled") return {};
+  if (next === current && !lead?.status_manual && !reason) return {};
+  return {
+    status: next,
+    status_manual: false,
+    status_changed_at: new Date().toISOString(),
+    lost_reason: next === "not_interested" ? reason : null,
+  };
+}
+
+/** The client picked a property. */
+export async function chooseProperty(
+  db: SupabaseClient,
+  ref: LeadRef,
+  propertyId: string,
+): Promise<void> {
+  const patch = statusPatch(await loadLead(db, ref), "interested");
+  await saveLead(db, ref, { ...patch, property_id: propertyId });
+}
+
+/**
+ * Whoever writes gets a record, and is no longer keeping us waiting. Runs
+ * before the bot answers. Best effort: it must not cost them their reply.
+ */
+export async function trackInbound(
+  db: SupabaseClient,
+  ref: LeadRef,
+  text: string | null,
+): Promise<void> {
+  try {
+    const patch =
+      text && losesInterest(text)
+        ? statusPatch(await loadLead(db, ref), "not_interested", lossReason(maskDni(text)))
+        : {};
+    await saveLead(db, ref, { ...patch, awaiting_since: null });
+  } catch (err) {
+    console.error("[leads] inbound not tracked:", err instanceof Error ? err.message : err);
+  }
+}
+
+/** We wrote: the wait starts at our first unanswered message. Best effort. */
+export async function trackOutbound(db: SupabaseClient, ref: LeadRef): Promise<void> {
+  try {
+    const { error } = await db
+      .from("lead_profiles")
+      .update({ awaiting_since: new Date().toISOString() })
+      .eq("contact_id", ref.contactId)
+      .eq("account_id", ref.accountId)
+      .is("awaiting_since", null);
+    check(error, "trackOutbound");
+  } catch (err) {
+    console.error("[leads] outbound not tracked:", err instanceof Error ? err.message : err);
+  }
+}
+
 /** The bot only ever raises the interest; an advisor may lower it. */
 export async function raiseInterest(
   db: SupabaseClient,
@@ -51,9 +121,14 @@ export async function raiseInterest(
   interest: LeadInterest,
   patch: Partial<LeadProfile> = {},
 ): Promise<void> {
-  const current = (await loadLead(db, ref))?.interest ?? "explorer";
+  const lead = await loadLead(db, ref);
+  const current = lead?.interest ?? "explorer";
   const higher = LEAD_INTERESTS.indexOf(interest) > LEAD_INTERESTS.indexOf(current);
-  await saveLead(db, ref, { ...patch, interest: higher ? interest : current });
+  await saveLead(db, ref, {
+    ...patch,
+    ...statusPatch(lead, interest === "priority" ? "visit_scheduled" : "interested"),
+    interest: higher ? interest : current,
+  });
 }
 
 /** Refuses a number that is not a DNI, and any DNI without prior consent. */
@@ -188,7 +263,7 @@ export async function listExpiredDni(
     .map((lead) => lead.contact_id);
 }
 
-const TEXT_FIELDS = ["full_name", "looking_for", "zone", "budget"] as const;
+const TEXT_FIELDS = ["full_name", "looking_for", "zone", "budget", "lost_reason"] as const;
 const MAX_FIELD = 300;
 
 /** The fields an advisor may edit by hand. Consent and DNI are never among them. */
@@ -207,6 +282,11 @@ export function parseLeadPatch(raw: unknown): Partial<LeadProfile> | null {
       patch[key] = value || null;
     } else if (key === "interest" && (LEAD_INTERESTS as readonly unknown[]).includes(value)) {
       patch[key] = value;
+    } else if (key === "status" && (LEAD_STATUSES as readonly unknown[]).includes(value)) {
+      patch.status = value;
+      patch.status_manual = true;
+      patch.status_changed_at = new Date().toISOString();
+      if (value !== "not_interested") patch.lost_reason = null;
     } else {
       return null;
     }

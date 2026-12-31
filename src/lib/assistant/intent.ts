@@ -3,7 +3,7 @@
  * they sound in Spanish and with one typing slip allowed.
  */
 
-import { normalizeText } from "./text-match";
+import { looksLikeQuestion, normalizeText } from "./text-match";
 
 /** "ajendar", "vicita", "kiero", "quanto" → one spelling per sound. */
 export function fold(text: string): string {
@@ -158,4 +158,30 @@ const DECLINES = new RegExp(
 /** Turning the visit down: "no", "ya no quiero", "no quiero dar mi DNI"… */
 export function declines(text: string): boolean {
   return yesOrNo(text) === "no" || DECLINES.test(fold(text));
+}
+
+const HOME = "(kasa|depa|dpto|departamento|propiedad|inmueble|visita|sita|oferta)";
+const LOST = new RegExp(
+  `\\bno (me|nos) (konvense|interesa(?! (la|el|los|las|ke|si|un|una) (?!${HOME}\\b)))\\b` +
+    "|\\bya no (me |nos |la |lo )*(kiero|keremos|vusko|vuskamos|nesesito|nesesitamos|interesa|est(oy|amos) (vuskando|interesad[oa]s?))\\b" +
+    "|\\bno estoy interesad[oa]\\b|\\b(kanselar|kansela|kanselo|kanselen|anular|anula)\\b.*\\b(visita|sita|solisitud)\\b|^(kiero )?(kanselar|kansela)$",
+);
+const SETTLED =
+  /\bya (kompre|kompramos|enkontre|enkontramos|alkile|alkilamos|konsegui|konseguimos|tengo (kasa|depa|departamento|otr[oa]))\b/;
+/** Turning down one thing while still after another. */
+const STILL =
+  /\b(pero|sino|prefiero|otr[oa]s?|kamviar|reprogramar|mejor (la|el|un|una|ver))\b|\b(kiero|interesa)\b.*\b(kiero|interesa)\b/;
+
+/** "Ya no me interesa", "ya compré otra", "cancela la visita": not a plain "no" or a goodbye. */
+export function losesInterest(text: string): boolean {
+  if (looksLikeQuestion(text)) return false;
+  const words = fold(text);
+  return SETTLED.test(words) || (LOST.test(words) && !STILL.test(words));
+}
+
+/** Their own words, when they say more than that they aren't interested. */
+export function lossReason(text: string): string | null {
+  const words = fold(text);
+  const more = words.replace(LOST, " ").replace(BYE, " ").split(" ").filter((w) => w.length > 2);
+  return SETTLED.test(words) || more.length >= 2 ? text.trim().slice(0, 300) : null;
 }

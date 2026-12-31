@@ -5,6 +5,7 @@ import { ClipboardList, Eye, Loader2, Save } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { LeadStatusSelect } from '@/components/leads/lead-status';
 import { formatLimaDate } from '@/components/leads/visit-date';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,6 +22,7 @@ import { useCan } from '@/hooks/use-can';
 import { maskedDni } from '@/lib/assistant/dni';
 import {
   LEAD_INTERESTS,
+  leadStatus,
   type LeadProfile,
   type Visit,
 } from '@/lib/assistant/lead-types';
@@ -28,7 +30,14 @@ import { createClient } from '@/lib/supabase/client';
 
 type Editable = Pick<
   LeadProfile,
-  'full_name' | 'property_id' | 'looking_for' | 'zone' | 'budget' | 'interest'
+  | 'full_name'
+  | 'property_id'
+  | 'looking_for'
+  | 'zone'
+  | 'budget'
+  | 'interest'
+  | 'status'
+  | 'lost_reason'
 >;
 
 const EMPTY: Editable = {
@@ -38,6 +47,8 @@ const EMPTY: Editable = {
   zone: null,
   budget: null,
   interest: 'explorer',
+  status: 'new',
+  lost_reason: null,
 };
 const NO_PROPERTY = 'none';
 
@@ -117,6 +128,7 @@ export function LeadCard({
 
   const { lead, visits, members, properties } = data;
   const value: Editable = { ...EMPTY, ...lead, ...draft };
+  const status = draft.status ?? (lead ? leadStatus(lead) : null);
   const assignee = assignedAgentId === undefined ? data.assignedTo : assignedAgentId;
   const canSeeDni = isAdmin || (canEdit && !!assignee && assignee === user?.id);
   const edit = (patch: Partial<Editable>) => setDraft((d) => ({ ...d, ...patch }));
@@ -157,7 +169,7 @@ export function LeadCard({
     }
   }
 
-  const textField = (key: 'full_name' | 'looking_for' | 'zone' | 'budget') => (
+  const textField = (key: 'full_name' | 'looking_for' | 'zone' | 'budget' | 'lost_reason') => (
     <div className="space-y-1" key={key}>
       <Label htmlFor={`lead-${key}`} className="text-xs text-muted-foreground">
         {t(`fields.${key}`)}
@@ -205,6 +217,15 @@ export function LeadCard({
         {t('title')}
       </h4>
 
+      <div className="space-y-1">
+        <Label className="text-xs text-muted-foreground">{t('fields.status')}</Label>
+        <LeadStatusSelect
+          status={status}
+          disabled={!canEdit}
+          onChange={(next) => edit({ status: next })}
+        />
+      </div>
+      {status === 'not_interested' ? textField('lost_reason') : null}
       {textField('full_name')}
       <dl className="space-y-1.5 text-sm">
         {phone ? <Fact label={t('fields.phone')}>{phone}</Fact> : null}
