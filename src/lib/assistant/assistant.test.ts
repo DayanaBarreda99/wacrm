@@ -65,6 +65,23 @@ describe("offers", () => {
   });
 });
 
+describe("the summary the client gets", () => {
+  const conditions = [
+    "Mantenimiento: S/ 250", "Con vigilancia", "Se aceptan mascotas", "12 años de antigüedad", "Conexión para terma y tanque de agua",
+    "Inscrito en Registros Públicos y sin cargas", "Se puede comprar con crédito hipotecario",
+    "Alcabala: la paga el comprador; es 3% sobre el valor que excede 10 UIT",
+    "Cochera propia para 2 autos adentro; afuera pueden entrar 2 o más", "La separación o inicial depende de cada cliente y su banco",
+  ];
+  const features = ["3 pisos", "Sala con balcón", "Piscina temperada", "Jardín y amplia terraza con parrilla", "Lavandería"];
+
+  it("shows what the property is like and leaves the rest for when they ask", () => {
+    const summary = propertySummary(property({ features: [...conditions, ...features].join("\n") }));
+    for (const line of features) expect(summary).toContain(`• ${line}`);
+    for (const line of conditions) expect(summary).not.toContain(line);
+    expect(summary).toContain("120 m² · 3 dormitorios · 1 baño");
+  });
+});
+
 describe("text matching", () => {
   it("matches typed answers to options", () => {
     const options = [{ title: "Sí, acepto" }, { title: "Hablar con un asesor" }];

@@ -102,11 +102,60 @@ export function asksIfBot(text: string): boolean {
   return IS_IT_A_BOT.test(fold(text));
 }
 
-const YES =
-  /^(si|klaro|ok|okey|dale|perfekto|exelente|exselente|me (gusta|enkanta|interesa)( mucho)?|enkaja|jenial)( (si|klaro|ke si|kiero|me (gusta|enkanta|interesa)( mucho)?|enkaja|por favor|grasias|mucho))*$/;
-const NO = /^(no|no grasias|no mucho|no enkaja|no me (gusta|enkanta|interesa|konvense)( mucho)?)$/;
+/** Whole phrases, longest first, as `fold` spells them. */
+const phrases = (list: string) =>
+  new RegExp(
+    `(^| )(${list.split("|").map(fold).sort((a, b) => b.length - a.length).join("|")})(?= |$)`,
+    "g",
+  );
+/** Whether a text is made of `core` phrases and small talk, and nothing else. */
+function onlySays(text: string, core: RegExp, filler: RegExp): boolean {
+  const words = fold(text);
+  const rest = words.replace(core, " ").replace(/ +/g, " ").trim();
+  return rest !== words && rest.replace(filler, " ").trim() === "";
+}
+
+const YES = phrases(
+  "si|sip|sii|claro|claro que si|ya|ok|oki|okis|okey|okay|dale|va|vale|listo|bueno|perfecto|excelente|genial|conforme|correcto|" +
+    "de acuerdo|estoy de acuerdo|esta bien|todo bien|todo correcto|asi es|por supuesto|como no|no hay problema|sin problema|" +
+    "acepto|si quiero|encaja|adelante|confirmo|confirmado|envialo|enviala|envia|me gusta|me encanta|me interesa",
+);
+const YES_FILLER = phrases("quiero|por favor|porfa|porfavor|gracias|muchas gracias|mucho|muy bien|pues|que|todo");
+const NO = phrases("no|no mucho|no encaja|no me gusta|no me encanta|no me interesa|no me convence|nada");
+const NO_FILLER = phrases("mucho|claro|que|pues|ok|bueno|ya|la verdad|creo|por favor|gracias");
 
 export function yesOrNo(text: string): "yes" | "no" | null {
-  const words = fold(text);
-  return YES.test(words) ? "yes" : NO.test(words) ? "no" : null;
+  if (/^[\s\u{1F44D}\u{1F44C}\u{2705}\u{1F64C}\u{1F3FB}-\u{1F3FF}\u{FE0F}]+$/u.test(text) && text.trim()) return "yes";
+  if (onlySays(text, YES, YES_FILLER)) return "yes";
+  return onlySays(text, NO, NO_FILLER) ? "no" : null;
+}
+
+const BYE = phrases(
+  "gracias|muchas gracias|mil gracias|no gracias|nos vemos|hasta luego|hasta pronto|hasta manana|chau|chao|chaucito|adios|bye|" +
+    "luego|despues|mas tarde|mas adelante|otro dia|en otro momento|otro momento|para otra ocasion|ahora no|por ahora no|" +
+    "no por ahora|por el momento no|todavia no|aun no|ya no|mejor no|lo pensare|lo voy a pensar|voy a pensarlo|dejame pensarlo|" +
+    "yo te aviso|te aviso|te escribo|les escribo|yo les aviso|les aviso|cuidate|cuidense",
+);
+const BYE_FILLER = phrases(
+  "no|ok|okey|ya|si|claro|bueno|listo|perfecto|genial|esta bien|vale|dale|pues|entonces|mejor|igual|igualmente|todo|por todo|" +
+    "por la informacion|por la info|por tu ayuda|por su ayuda|por tu tiempo|muy amable|que tengas|que tenga|un|una|lindo|linda|buen dia|" +
+    "bonito dia|dia|buenos dias|buenas tardes|buenas noches|buena noche|buena tarde|te|les|yo|lo|quiero|me interesa|por ahora|a ti|a usted|amigo|amiga",
+);
+
+/** "no, nos vemos", "gracias", "luego te aviso"… and nothing else in the message. */
+export function saysGoodbye(text: string): boolean {
+  return /^[\s\u{1F44B}\u{1F3FB}-\u{1F3FF}]+$/u.test(text) && text.trim() ? true : onlySays(text, BYE, BYE_FILLER);
+}
+
+const DECLINES = new RegExp(
+  "^(no )?(ya |mejor |entonses |grasias )*(no (me |la |lo |te |les |los |se )*(kiero|deseo|interesa|gustaria|voy a|doy)" +
+    "( (ir|visitar|visitarla|visitarlo|verla|verlo|nada|mas|nada mas|ajendar|ajendarla|kontinuar|segir|enviarla|enviar nada))?" +
+    "( ((la|una|ninguna) )?(visita|sita))?( ?(dar|darte|darles|dejar|pasar)?( el| mi)? (dni|dokumento))?|" +
+    "prefiero no( (dar|darte|darlo|desirlo|ir|visitarla)( mi dni| el dni)?)?|(kiero )?(kanselar|kansela|kanselalo|anular)( (la|mi) (visita|sita|solisitud))?)" +
+    "( grasias| por aora| todavia)*$",
+);
+
+/** Turning the visit down: "no", "ya no quiero", "no quiero dar mi DNI"… */
+export function declines(text: string): boolean {
+  return yesOrNo(text) === "no" || DECLINES.test(fold(text));
 }

@@ -1,19 +1,22 @@
 import type { SideAnswer } from "@/lib/ai/side-question";
 import { handoffMessage, type AssistantSettings } from "@/lib/assistant/settings";
-import { wantsVisit } from "@/lib/assistant/intent";
+import { saysGoodbye, wantsVisit } from "@/lib/assistant/intent";
 import { normalizeText } from "@/lib/assistant/text-match";
 import type { Property } from "@/lib/properties";
 import { RESTART_WORDS, evaluateConditionPredicate } from "./engine";
 import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import {
   answerAndRepeat,
+  dniStep,
   fixedReply,
+  goodbyeText,
   isUnanswered,
   planReply,
   propertyMenuShortcut,
   renderNode,
   renderRetry,
   sideQuestionFocus,
+  takeDni,
   usesLeadData,
   visitShortcut,
   type OutgoingMessage,
@@ -70,7 +73,7 @@ export async function simulateTurn(args: {
   message: ParsedInbound;
   answer: (focus: string) => Promise<SideAnswer>;
 }): Promise<{ messages: OutgoingMessage[]; events: SimulationEvent[]; state: SimulationState }> {
-  const { flow, properties, settings, message, answer } = args;
+  const { flow, properties, settings, answer } = args;
   const nodes = new Map(args.nodes.map((n) => [n.node_key, n]));
   const messages: OutgoingMessage[] = [];
   const events: SimulationEvent[] = [];
@@ -93,7 +96,7 @@ export async function simulateTurn(args: {
       const node = nodes.get(key);
       if (!node) break;
       const cfg = node.config;
-      const booked = visitShortcut(node, state.vars);
+      const booked = visitShortcut(node, state.vars, args.nodes);
       if (booked) {
         Object.assign(state.vars, booked.vars);
         key = booked.next;
@@ -160,6 +163,7 @@ export async function simulateTurn(args: {
     return done();
   }
   if (state.status === "completed") {
+    const { message } = args;
     const text = message.kind === "text" ? message.text : "";
     const visit = wantsVisit(text);
     const restarts = RESTART_WORDS.has(normalizeText(text)) || (visit && !state.vars.visit_time);
@@ -169,6 +173,10 @@ export async function simulateTurn(args: {
         say(fixed);
         return done();
       }
+      if (saysGoodbye(text)) {
+        say(goodbyeText(state.vars, { again: true }));
+        return done();
+      }
       const reply = await answer("");
       if (reply.kind === "handoff") return handOff();
       if (reply.kind === "answer") say(reply.text);
@@ -176,7 +184,17 @@ export async function simulateTurn(args: {
       return done();
     }
     const name = state.vars.name;
-    state.vars = { assistant_name: settings.assistant_name, ...(name ? { name, returning: true } : {}), ...(visit ? { visit_intent: true } : {}) };
+    const dniKey = String(dniStep(args.nodes)?.config.var_key);
+    const dni = state.vars[dniKey];
+    const given = takeDni(null, message, args.nodes, {});
+    if (given) events.push("consent", "dni");
+    state.vars = {
+      assistant_name: settings.assistant_name,
+      ...(name ? { name, returning: true } : {}),
+      ...(visit ? { visit_intent: true } : {}),
+      ...(dni ? { [dniKey]: dni } : {}),
+      ...given?.vars,
+    };
     return walk(flow.entry_node_id);
   }
 
@@ -186,6 +204,12 @@ export async function simulateTurn(args: {
     return done();
   }
   const policy = resolveFallbackPolicy(flow.fallback_policy);
+  const given = takeDni(node, args.message, args.nodes, state.vars);
+  if (given) {
+    Object.assign(state.vars, given.vars);
+    events.push("consent", "dni");
+  }
+  const message = given?.rest ?? args.message;
   const context = { nodes: args.nodes, vars: state.vars, properties };
   const customerFlow = usesLeadData(args.nodes);
   const plan = planReply(node, message, {
@@ -193,8 +217,15 @@ export async function simulateTurn(args: {
     faqs: settings.faqs,
     customerFlow,
     aiAnswers: !!policy.ai_answers,
+    gaveDni: !!given,
   });
   if (plan.then === "human") return handOff();
+  if (plan.then === "goodbye") {
+    say(plan.say);
+    events.push("ended");
+    state = { ...state, node_key: null, status: "completed" };
+    return done();
+  }
   if (plan.then === "answer") {
     messages.push(...answerAndRepeat(node, plan.say, context));
     return done();

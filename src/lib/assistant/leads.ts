@@ -74,6 +74,23 @@ export async function saveDni(db: SupabaseClient, ref: LeadRef, dni: string): Pr
   await saveLead(db, ref, { dni_last4: dni.slice(-4), dni_saved_at: now });
 }
 
+/**
+ * A DNI the client wrote without tapping the consent button: sending it is
+ * the consent. `question` is what they were answering; without one, an
+ * earlier consent stays as it was and otherwise `fallbackText` is recorded.
+ */
+export async function saveDniWithConsent(
+  db: SupabaseClient,
+  ref: LeadRef,
+  dni: string,
+  { question, fallbackText }: { question: string | null; fallbackText: string },
+): Promise<void> {
+  if (question || !(await loadLead(db, ref))?.consent_at) {
+    await saveLead(db, ref, { consent_at: new Date().toISOString(), consent_text: question ?? fallbackText });
+  }
+  await saveDni(db, ref, dni);
+}
+
 export async function requestVisit(
   db: SupabaseClient,
   args: LeadRef & {

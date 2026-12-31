@@ -114,6 +114,11 @@ describe("the house", () => {
     ["¿cuántas habitaciones tiene?", "5 habitaciones"],
   ])("%s", (text, part) => expect(about(text)).toContain(part));
 
+  it("tells only the part that was asked", () => {
+    expect(about("¿quién paga la alcabala?")).toMatch(/alcabala: la paga el comprador\.$/);
+    expect(about("¿cuánto es la alcabala?")).toMatch(/alcabala: es 3% sobre el valor que excede 10 UIT\.$/);
+  });
+
   it.each(["¿cuánto cuesta la cochera?", "¿quién vigila?", "¿tiene cargas?", "¿la alcabala la paga el vendedor?"])(
     "doesn't stretch what is written: %s",
     (text) => expect(about(text)).toBeNull(),

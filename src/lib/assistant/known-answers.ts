@@ -63,6 +63,14 @@ function faqAnswer(text: string, faqs: Faq[]): string | null {
   return hits.length === 1 ? hits[0].answer : null;
 }
 
+/** "Tax: the buyer pays it; it is 3%": only the part that answers "who?" or "how much?". */
+function partAsked(line: string, how: string[]): string {
+  const [, topic = "", rest] = /^([^:;]+: )?(.*)$/.exec(line)!;
+  const parts = rest.split(/;\s*/);
+  const kept = parts.filter((part) => how.every((w) => ANSWERS.some(([asked, answer]) => asked.test(w) && answer.test(part))));
+  return how.length > 0 && kept.length > 0 ? topic + kept.join("; ") : line;
+}
+
 function featureAnswer(text: string, property: Property): string | null {
   const own = new Set(subject(`${property.name} ${property.zone ?? ""}`));
   const about = subject(text).filter((w) => !own.has(w));
@@ -73,7 +81,7 @@ function featureAnswer(text: string, property: Property): string | null {
     return about.every((w) => has(inLine, w)) && how.every((w) => ANSWERS.some(([asked, answer]) => asked.test(w) && answer.test(line)));
   });
   if (lines.length === 0) return null;
-  const listed = lines.map((l) => l.replace(/\.$/, "").replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()));
+  const listed = lines.map((l) => partAsked(l, how)).map((l) => l.replace(/\.$/, "").replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()));
   return `En la información de ${property.name} figura: ${listed.join("; ")}.`;
 }
 

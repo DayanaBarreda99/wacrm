@@ -50,6 +50,22 @@ export function maskDni(text: string, opts: { awaitingDni?: boolean } = {}): str
   );
 }
 
+/** "mi dni es …": the client says what the number is, wherever the conversation stands. */
+export function namesDni(text: string | null | undefined): boolean {
+  return !!text && /\b(dni|d\.n\.i\.?|documento( de identidad)?)(?![a-z])/i.test(text);
+}
+
+/** What is left of a masked message once the number and its introduction are gone. */
+export function withoutDni(masked: string): string {
+  return masked
+    .replace(/\b(y )?(((este|ese) es|aqu[ií] (est[aá]|va|tienes)|te (paso|dejo|env[ií]o)) )?((mi|el|n[uú]mero( de)?|nro\.?( de)?) )*(dni|d\.n\.i\.?|documento( de identidad)?)(?![a-z])( (n[uú]mero|nro\.?))?( es)?( el)?\s*[:=]?/gi, " ")
+    .replace(/((^|[\s,])es\s+)?•+\d*/gi, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,.;:-]*((y|es)\b[\s,.;:-]*)*/i, "")
+    .replace(/([\s,;:-]+|\s+y)+$/i, "")
+    .trim();
+}
+
 /** Cheap pre-check: could this text hold an ID number at all? */
 export function hasLongNumber(text: string | null | undefined): boolean {
   return !!text && text.search(LONG_NUMBER_PATTERN) !== -1;

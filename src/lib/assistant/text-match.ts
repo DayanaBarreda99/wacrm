@@ -31,6 +31,7 @@ export function findSchedule(text: string): string | null {
   const rest = text
     .replace(/•+\d*|[¿?¡!]/g, " ")
     .replace(/\b(mi |el )?(n[uú]mero de )?dni( es)?\b:?/gi, " ")
+    .replace(/^\s*es\s+/i, " ")
     .replace(/\s+/g, " ")
     .replace(/^[\s,.;:/-]*((y|para|el|la fecha|fecha|puede ser|podr[ií]a ser|me conviene)\b[\s:,]*)*/i, "")
     .replace(/[\s,.;:-]+(y)?$/i, "")

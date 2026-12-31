@@ -134,7 +134,7 @@ describe("the Alonzo template", () => {
   it("asks for consent with the exact approved text and buttons", () => {
     const node = TEMPLATE.nodes.find((n) => n.node_key === "ask_consent")!;
     expect((node.config as { text: string }).text).toBe(
-      "Para agendar tu visita necesito tu DNI, solo lo usaremos para eso. ¿Estás de acuerdo?",
+      "Para agendar tu visita necesitamos tu DNI.",
     );
     const titles = (node.config as { buttons: { title: string }[] }).buttons.map((b) => b.title);
     expect(titles).toEqual(["Sí, acepto", "Hablar con un asesor"]);
@@ -300,7 +300,7 @@ describe("other paths", () => {
     await say("centro");
     await say("poco");
     const before = h.sent.length;
-    expect((await say("gracias")).consumed).toBe(false);
+    expect((await say("ajá")).consumed).toBe(false);
     expect(h.sent).toHaveLength(before);
     h.tables.flow_runs[0].ended_at = new Date(Date.now() - 25 * 3600_000).toISOString();
     await say("buenas");
@@ -551,6 +551,174 @@ describe("ID number and visit time in one message", () => {
     await upToDni();
     await say(FAKE_DNI);
     expect(last().text).toContain("¿Qué día y a qué hora");
+  });
+});
+
+describe("the ID number, written at once", () => {
+  const upToConsent = async () => {
+    await say("hola");
+    await say("Ana");
+    await tap("Casa");
+    await tap("Agendar visita");
+    expect(last().text).toBe(CONSENT_TEXT);
+  };
+  const storedDni = () => decrypt(h.tables.contact_dni[0].dni_encrypted as string);
+  const timesAsked = () => h.sent.filter((m) => /necesitamos tu DNI|déjame tu número de DNI/.test(m.text)).length;
+
+  it.each([`es ${FAKE_DNI}`, `mi dni es ${FAKE_DNI}`, FAKE_DNI, `sí, ${FAKE_DNI}`, `claro, mi DNI es: ${FAKE_DNI}, gracias`])(
+    "takes «%s» at the consent question and asks only when",
+    async (text) => {
+      await upToConsent();
+      await say(text);
+      expect(storedDni()).toBe(FAKE_DNI);
+      expect(lead()).toMatchObject({ consent_text: CONSENT_TEXT, dni_last4: "2010" });
+      expect(last().text).toContain("¿Qué día y a qué hora");
+      expect(timesAsked()).toBe(1);
+      await say("sábado a las 10");
+      expect(last().text).toContain("• DNI: ••••2010\n• Día y hora: sábado a las 10");
+      await say("ya");
+      expect(h.tables.visits).toHaveLength(1);
+      expect(JSON.stringify([h.tables, h.sent])).not.toContain(FAKE_DNI);
+    },
+  );
+
+  it("takes the time too when it comes along", async () => {
+    await upToConsent();
+    await say(`mi dni es ${FAKE_DNI}, el sábado a las 10 am`);
+    expect(last().text).toContain("Día y hora: sábado a las 10 am\n");
+  });
+
+  it("keeps the number given before it was asked for, and never asks again", async () => {
+    await say(`hola, quiero agendar una visita, mi dni es ${FAKE_DNI}`);
+    expect(storedDni()).toBe(FAKE_DNI);
+    expect(lead().consent_text).toContain("por iniciativa propia");
+    await say("Ana");
+    await tap("Casa");
+    expect(last().text).toContain("¿Qué día y a qué hora");
+    expect(timesAsked()).toBe(0);
+  });
+
+  it("reads the rest of a message that also carries it", async () => {
+    await say("hola");
+    await say(`soy Ana Quispe, mi dni es ${FAKE_DNI}`);
+    expect(lead()).toMatchObject({ full_name: "Ana Quispe", dni_last4: "2010" });
+    await tap("Casa");
+    await say("sí");
+    expect(last().text).toContain("¿Qué día y a qué hora");
+  });
+
+  it("answers a question sent with it", async () => {
+    await upToConsent();
+    await say(`mi dni es ${FAKE_DNI}, ¿cuánto cuesta?`);
+    expect(h.sent.at(-2)!.text).toContain("El precio de");
+    expect(last().text).toContain("¿Qué día y a qué hora");
+  });
+
+  it("lets the client correct it at the end", async () => {
+    await upToConsent();
+    await say(FAKE_DNI);
+    await say("sábado a las 10");
+    await say("mi dni es 50607080");
+    expect(storedDni()).toBe("50607080");
+    expect(h.tables.visits ?? []).toEqual([]);
+    await say("sí");
+    expect(h.tables.visits).toHaveLength(1);
+  });
+
+  it("remembers it for a client who comes back", async () => {
+    await upToConsent();
+    await say(FAKE_DNI);
+    await say("luego");
+    await say("hola");
+    await tap("Casa");
+    await say("sí");
+    expect(last().text).toContain("¿Qué día y a qué hora");
+    expect(timesAsked()).toBe(1);
+  });
+
+  it("does not take another long number for it", async () => {
+    await say("hola");
+    await say("Ana");
+    await tap("Busco otra cosa");
+    await say("casa");
+    await say("centro");
+    await say("10.000.000");
+    expect(h.tables.contact_dni ?? []).toEqual([]);
+  });
+});
+
+describe("yes, no and goodbye in the client's words", () => {
+  const upTo = async (step: string) => {
+    await say("hola");
+    await say("Ana");
+    await tap("Casa");
+    if (step === "fit") return;
+    await tap("Agendar visita");
+    if (step === "consent") return;
+    await tap("Sí, acepto");
+    if (step === "dni") return;
+    await say(FAKE_DNI);
+    if (step === "time") return;
+    await say("sábado a las 10");
+  };
+
+  it.each(["sí", "ya", "claro", "ok", "dale", "está bien", "de acuerdo", "acepto", "👍", "ok, gracias"])("yes: %s", async (yes) => {
+    await upTo("fit");
+    await say(yes);
+    expect(last().text).toBe(CONSENT_TEXT);
+    await say(yes);
+    expect(lead().consent_text).toBe(CONSENT_TEXT);
+    expect(last().text).toContain("número de DNI");
+    await say(yes);
+    expect(last().text).toContain("Escríbeme tu número de DNI");
+    await say(FAKE_DNI);
+    await say("sábado a las 10");
+    await say(yes);
+    expect(h.tables.visits).toHaveLength(1);
+  });
+
+  const STEPS = ["fit", "consent", "dni", "time", "confirm"];
+  const BYES = ["no, nos vemos", "gracias", "luego", "no gracias", "chau", "ya no, gracias", "ok, luego te aviso", "ahora no"];
+  it.each(STEPS.flatMap((step) => BYES.map((bye) => [step, bye])))("at %s, «%s» ends kindly", async (step, bye) => {
+    await upTo(step);
+    await say(bye);
+    expect(last()).toMatchObject({ kind: "text" });
+    expect(last().text).toMatch(/^¡Gracias por escribirnos, Ana!/);
+    expect(last().text.includes("No envié la solicitud")).toBe(step === "confirm");
+    expect(h.tables.flow_runs[0]).toMatchObject({ status: "completed", end_reason: "client_goodbye" });
+    expect(h.tables.visits ?? []).toEqual([]);
+    expect(h.tables.notifications ?? []).toEqual([]);
+    expect(h.tables.conversations[0].ai_autoreply_disabled).toBe(false);
+    await say("hola");
+    expect(h.sent.at(-2)!.text).toBe("¡Hola de nuevo, Ana!");
+  });
+
+  it.each(["consent", "dni", "time", "confirm"])("a plain «no» at %s sends nothing", async (step) => {
+    await upTo(step);
+    await say("no");
+    expect(last().text).toContain("Gracias por escribirnos");
+    expect(h.tables.visits ?? []).toEqual([]);
+    expect(h.tables.notifications ?? []).toEqual([]);
+  });
+
+  it("a plain «no» to whether it fits looks for something else", async () => {
+    await upTo("fit");
+    await say("no");
+    expect(last().text).toContain("¿qué estás buscando?");
+  });
+
+  it("still gives a person to whoever asks for one", async () => {
+    await upTo("confirm");
+    await say("no, quiero hablar con un asesor");
+    expect(h.tables.flow_runs[0].status).toBe("handed_off");
+  });
+
+  it("answers a thank-you once the visit is requested, without starting over", async () => {
+    await upTo("confirm");
+    await say("ok");
+    await say("gracias");
+    expect(last().text).toBe("¡Gracias a ti, Ana! Que tengas un buen día.");
+    expect(h.tables.flow_runs).toHaveLength(1);
   });
 });
 

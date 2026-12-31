@@ -147,6 +147,10 @@ function featureLines(property: Property): string[] {
     .filter(Boolean);
 }
 
+/** Paperwork, costs and services: told only when asked, never in the summary. */
+const ONLY_IF_ASKED =
+  /\b(alcabala|impuestos?|cocheras?|garajes?|estacionamientos?|separacion|inicial|bancos?|creditos?|hipotec\w*|financia\w*|registros publicos|sunarp|cargas|vigilancia|vigilante|seguridad|mantenimiento|mascotas?|antiguedad|termas?|tanques?)\b/;
+
 /** Everything written down about a listing, one fact per line; never the price. */
 export function factLines(property: Property): string[] {
   return [...featureLines(property), ...facts(property).split(" · ").filter(Boolean)];
@@ -173,7 +177,7 @@ export function priceReply(
   return `El precio de ${property.name} es ${formatPrice(property)}.`;
 }
 
-/** The photo caption, without the price: that is told when asked. Whole feature lines only, within WhatsApp's limit. */
+/** The photo caption: only what the property is like. The price and the rest are told when asked. Whole feature lines only, within WhatsApp's limit. */
 export function propertySummary(property: Property): string {
   const head = [
     `*${property.name}*`,
@@ -183,6 +187,7 @@ export function propertySummary(property: Property): string {
   let summary = head.join("\n");
   let first = true;
   for (const line of featureLines(property)) {
+    if (ONLY_IF_ASKED.test(normalizeText(line))) continue;
     const next = `${summary}${first ? "\n\n" : "\n"}• ${line}`;
     if (next.length > MAX_CAPTION) break;
     summary = next;

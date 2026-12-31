@@ -1,4 +1,4 @@
-import { extractDni, hasLongNumber, maskDni } from "@/lib/assistant/dni";
+import { extractDni, hasLongNumber, maskDni, namesDni } from "@/lib/assistant/dni";
 
 /** The parts of a Meta message that carry words the customer wrote. */
 export interface RedactableMessage {
@@ -29,7 +29,8 @@ function* textSlots(message: RedactableMessage): Generator<[Record<string, unkno
 
 /**
  * Hide ID numbers in an incoming message, in place, before anything reads it
- * further. Returns the number itself only when a step is asking for it, and
+ * further. Returns the number itself only when a step is asking for it or the
+ * client calls it their DNI, and
  * whether an attachment must be dropped because it may be a photo of the ID.
  */
 export async function redactInbound(
@@ -42,7 +43,7 @@ export async function redactInbound(
   if (!hasMedia && !texts.some(hasLongNumber)) return { dni: null, dropMedia: false };
 
   const awaitingDni = await isAwaitingDni();
-  const dni = awaitingDni ? extractDni(texts.join(" | ")) : null;
+  const dni = awaitingDni || texts.some(namesDni) ? extractDni(texts.join(" | ")) : null;
   slots.forEach(([holder, field], i) => {
     holder[field] = maskDni(texts[i], { awaitingDni });
   });

@@ -7,7 +7,7 @@ import type { FlowTemplateNode } from "./templates";
  * CONSENT_TEXT was given by the business word for word.
  */
 export const CONSENT_TEXT =
-  "Para agendar tu visita necesito tu DNI, solo lo usaremos para eso. ¿Estás de acuerdo?";
+  "Para agendar tu visita necesitamos tu DNI.";
 
 export const ALONZO_NODES: FlowTemplateNode[] = [
   { node_key: "start", node_type: "start", config: { next_node_key: "known_client" } },

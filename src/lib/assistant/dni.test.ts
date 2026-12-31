@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { extractDni, hasLongNumber, isValidDni, maskDni } from "./dni";
+import { extractDni, hasLongNumber, isValidDni, maskDni, namesDni, withoutDni } from "./dni";
+
+describe("the rest of a message with a DNI", () => {
+  it.each([
+    ["es ••••5678", ""], ["mi dni es ••••5678", ""], ["Mi número de DNI es: ••••5678", ""], ["••••5678 sábado 10am", "sábado 10am"],
+    ["soy Ana, mi dni es ••••5678", "soy Ana"], ["este es mi dni ••••5678", ""], ["sí, ••••5678", "sí"], ["DNI ••••5678", ""],
+  ])("%s", (text, rest) => expect(withoutDni(text)).toBe(rest));
+
+  it("knows when they call it their DNI", () => {
+    expect(namesDni("mi dni es 12345678")).toBe(true);
+    expect(namesDni("12345678")).toBe(false);
+  });
+});
 
 describe("DNI", () => {
   it("accepts exactly eight digits", () => {

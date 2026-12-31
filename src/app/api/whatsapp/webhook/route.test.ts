@@ -653,8 +653,14 @@ describe('inbound webhook: ID numbers', () => {
     expect(h.state.upsertCalls[0].row).toMatchObject({ content_text: 'es ••••2010' })
   })
 
-  it('masks it at any other moment, and passes it to nobody', async () => {
+  it('gives it to the flow runner alone when the client calls it their DNI', async () => {
     await runWebhook(text(`mi dni ${DNI}`))
+    expect(h.dispatchInboundToFlows.mock.calls[0][0].message).toMatchObject({ dni: DNI })
+    expect(everywhereButFlows()).not.toContain(DNI)
+  })
+
+  it('masks it at any other moment, and passes it to nobody', async () => {
+    await runWebhook(text(`te paso ${DNI}`))
     expect(h.dispatchInboundToFlows.mock.calls[0][0].message).not.toHaveProperty('dni')
     expect(everywhereButFlows()).not.toContain(DNI)
   })

@@ -4,7 +4,7 @@
  * them for real; the test chat only shows them.
  */
 
-import { isValidDni, maskedDni } from "@/lib/assistant/dni";
+import { isValidDni, maskedDni, withoutDni } from "@/lib/assistant/dni";
 import {
   DEFAULT_OTHER_LABEL,
   buildPropertyMenu,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/assistant/offers";
 import { knownAnswer } from "@/lib/assistant/known-answers";
 import type { Faq } from "@/lib/assistant/settings";
-import { asksIfBot, asksPrice, wantsVisit, yesOrNo } from "@/lib/assistant/intent";
+import { asksIfBot, asksPrice, declines, saysGoodbye, wantsVisit, yesOrNo } from "@/lib/assistant/intent";
 import {
   cleanName,
   findSchedule,
@@ -22,6 +22,7 @@ import {
   looksLikeQuestion,
   matchTypedOption,
   mentionsSchedule,
+  normalizeText,
   wantsHuman,
 } from "@/lib/assistant/text-match";
 import { isPropertyOfferable, type Property } from "@/lib/properties";
@@ -91,9 +92,15 @@ function matchTyped(node: NodeLike, text: string): string | undefined {
   const visit = visitOption(node);
   if (visit && wantsVisit(text)) return visit.next_node_key;
   const typed = matchTypedOption(text, options);
-  if (typed || !visit || options.length !== 2) return typed?.next_node_key;
-  // "Does it fit?" with two ways out: yes books, no looks for something else.
+  if (typed) return typed.next_node_key;
   const answer = yesOrNo(text);
+  if (!visit) {
+    // "Sí, acepto", "Sí, enviar": any way of saying yes is that button.
+    const yes = options.filter((o) => /^si\b/.test(normalizeText(o.title)) || yesOrNo(o.title) === "yes");
+    return answer === "yes" && yes.length === 1 ? yes[0].next_node_key : undefined;
+  }
+  if (options.length !== 2) return undefined;
+  // "Does it fit?" with two ways out: yes books, no looks for something else.
   if (answer === "yes") return visit.next_node_key;
   return answer === "no" ? options.find((o) => o !== visit)?.next_node_key : undefined;
 }
@@ -152,7 +159,7 @@ function interpretAnswer(cfg: CollectInputNodeConfig, message: ParsedInbound): R
   }
   if (cfg.save_to === "full_name") {
     const name = cleanName(text);
-    if (!isPlausibleName(name) || wantsVisit(text)) return { kind: "invalid", text: cfg.invalid_text };
+    if (!isPlausibleName(name) || wantsVisit(text) || yesOrNo(name)) return { kind: "invalid", text: cfg.invalid_text };
     return advance(name, { type: "save_lead", field: "full_name", value: name });
   }
   if (cfg.save_to) {
@@ -223,6 +230,73 @@ function scheduleStep(node: NodeLike, nodes: NodeLike[]): CollectInputNodeConfig
     : null;
 }
 
+/** Whether a step is asking for the ID number: the question itself, or the consent before it. */
+export function asksForDni(node: NodeLike, nodes: NodeLike[]): boolean {
+  if (node.node_type === "collect_input") return node.config.validation === "dni";
+  return node.node_type === "send_buttons" && leadsToConsent(node, nodes) && !!dniStep(nodes);
+}
+
+export function dniStep(nodes: NodeLike[]): NodeLike | undefined {
+  return nodes.find((n) => n.node_type === "collect_input" && n.config.validation === "dni");
+}
+
+/** What is still missing once the ID number is known: the time, or nothing. */
+function afterDni(nodes: NodeLike[], vars: Vars): string | null {
+  const step = dniStep(nodes);
+  if (!step) return null;
+  const when = scheduleStep(step, nodes);
+  return when && vars[when.var_key] ? when.next_node_key : (step.config.next_node_key as string);
+}
+
+/** Recorded when the client wrote the number before being asked for it. */
+export const VOLUNTEERED_CONSENT = "El cliente escribió su DNI por iniciativa propia para agendar su visita.";
+
+export interface GivenDni {
+  dni: string;
+  /** Goes into the run, masked. */
+  vars: Vars;
+  /** The question on screen when they answered with the number; `null` if none was. */
+  question: string | null;
+  /** The rest of what they wrote. */
+  rest: ParsedInbound;
+}
+
+/**
+ * An ID number written at any step but its own, which handles it already.
+ * The caller saves it with the consent, then plans the rest of the message.
+ */
+export function takeDni(node: NodeLike | null, message: ParsedInbound, nodes: NodeLike[], vars: Vars): GivenDni | null {
+  const step = dniStep(nodes);
+  if (!step || node?.node_key === step.node_key) return null;
+  if (message.kind !== "text" || !message.dni || !isValidDni(message.dni)) return null;
+  const { dni, ...rest } = message;
+  return {
+    dni,
+    vars: { [step.config.var_key as string]: maskedDni(dni.slice(-4)) },
+    question: node && asksForDni(node, nodes) ? interpolateVars(String(node.config.text), vars) : null,
+    rest: { ...rest, text: withoutDni(message.text) },
+  };
+}
+
+/** The next move after `takeDni`, or `null` to plan the rest as any reply. */
+function planAfterDni(node: NodeLike, text: string, flow: PlanContext): ReplyPlan | null {
+  if (wantsHuman(text)) return { then: "human" };
+  const visit = visitOption(node);
+  if (visit || asksForDni(node, flow.nodes)) {
+    const step = dniStep(flow.nodes)!;
+    const when = scheduleStep(step, flow.nodes);
+    const time = when && findSchedule(text);
+    const vars: Vars = time ? { [when.var_key]: time } : {};
+    const next = visit?.next_node_key ?? afterDni(flow.nodes, { ...flow.vars, ...vars })!;
+    const asked = looksLikeQuestion(text) && !time;
+    const say = fixedReply(text, flow.vars, flow) ?? (asked ? NO_ANSWER[0] : undefined);
+    return { then: "advance", decision: { kind: "advance", next, vars }, say };
+  }
+  // Nothing else in the message: thank them and carry on with the step.
+  if (!normalizeText(text) || saysGoodbye(text)) return { then: "answer", say: "Gracias, ya anoté tu DNI." };
+  return null;
+}
+
 /** Where wanting a visit leads from an open question: the chosen listing, or the menu. */
 function visitTarget(nodes: NodeLike[], vars: Vars, properties: Property[]): string | null {
   if (offeredProperty(vars, properties)) {
@@ -235,8 +309,14 @@ function visitTarget(nodes: NodeLike[], vars: Vars, properties: Property[]): str
   return nodes.find((n) => n.node_type === "property_menu")?.node_key ?? null;
 }
 
-/** Someone who already asked for a visit isn't asked whether they'd like one. */
-export function visitShortcut(node: NodeLike, vars: Vars): { next: string; vars: Vars } | null {
+/** Someone who already asked for a visit isn't asked whether they'd like one, nor for a DNI they already gave. */
+export function visitShortcut(
+  node: NodeLike,
+  vars: Vars,
+  nodes: NodeLike[],
+): { next: string; vars: Vars } | null {
+  const step = node.node_type === "send_buttons" && asksForDni(node, nodes) ? dniStep(nodes) : undefined;
+  if (step && vars[step.config.var_key as string]) return { next: afterDni(nodes, vars)!, vars: {} };
   const option = vars.visit_intent ? visitOption(node) : undefined;
   return option ? { next: option.next_node_key, vars: { visit_intent: null } } : null;
 }
@@ -248,9 +328,41 @@ export type ReplyPlan =
   /** Answer and stay on the step. */
   | { then: "answer"; say: string }
   | { then: "human" }
+  /** They said goodbye or no: answer kindly and end, sending nothing to anybody. */
+  | { then: "goodbye"; say: string }
   /** For the AI; without it, take `decision` as it is. */
   | { then: "question"; decision: ReplyDecision }
   | { then: "fallback"; decision: ReplyDecision; vars?: Vars };
+
+interface PlanContext {
+  nodes: NodeLike[];
+  vars: Vars;
+  properties: Property[];
+  faqs: Faq[];
+  customerFlow: boolean;
+  aiAnswers: boolean;
+  /** `takeDni` just took the number out of this message. */
+  gaveDni?: boolean;
+}
+
+/** Whether a run can file a visit request from this step, which a goodbye leaves unsent. */
+function hasUnsentRequest(node: NodeLike, nodes: NodeLike[]): boolean {
+  return (
+    node.node_type === "send_buttons" &&
+    optionsOf(node).some(
+      (o) => nodes.find((n) => n.node_key === o.next_node_key)?.config.action === "request_visit",
+    )
+  );
+}
+
+export function goodbyeText(vars: Vars, { unsent = false, again = false } = {}): string {
+  const name = typeof vars.name === "string" && vars.name ? `, ${vars.name}` : "";
+  if (again) return `¡Gracias a ti${name}! Que tengas un buen día.`;
+  return (
+    `¡Gracias por escribirnos${name}!${unsent ? " No envié la solicitud de visita." : ""} ` +
+    "Si más adelante quieres retomarlo, escríbeme «hola». ¡Que tengas un buen día!"
+  );
+}
 
 /**
  * What to do with a reply. "What are you looking for?", "which area?" and
@@ -260,14 +372,7 @@ export type ReplyPlan =
 export function planReply(
   node: NodeLike,
   message: ParsedInbound,
-  flow: {
-    nodes: NodeLike[];
-    vars: Vars;
-    properties: Property[];
-    faqs: Faq[];
-    customerFlow: boolean;
-    aiAnswers: boolean;
-  },
+  flow: PlanContext,
 ): ReplyPlan {
   const { nodes, vars, properties } = flow;
   const decision = interpretReply(node, message, properties);
@@ -283,6 +388,18 @@ export function planReply(
   const openAnswer = field !== null && field !== "full_name";
   const settled = decision.kind === "advance" && !openAnswer;
 
+  if (flow.gaveDni) {
+    const plan = planAfterDni(node, text, flow);
+    if (plan) return plan;
+  } else if (flow.customerFlow) {
+    // A plain "no" to "does it fit?" is an answer: they want something else.
+    const answersFit = !!visitOption(node) && decision.kind === "advance";
+    // "Ok, gracias" is a yes; "gracias" alone is not.
+    const leaves = saysGoodbye(text) && yesOrNo(text) !== "yes";
+    if (leaves || (!answersFit && declines(text))) {
+      return { then: "goodbye", say: goodbyeText(vars, { unsent: hasUnsentRequest(node, nodes) }) };
+    }
+  }
   if (flow.customerFlow) {
     if (asksIfBot(text)) return { then: "answer", say: BOT_TRUTH };
     if (!openAnswer || looksLikeQuestion(text)) {
@@ -322,6 +439,11 @@ export function planReply(
       return { then: "fallback", decision: { kind: "invalid", text: missing }, vars: patch };
     }
     if (patch) return settle(patch);
+    if (yesOrNo(text) === "yes") {
+      const known = vars[when.var_key];
+      const ask = `Perfecto. Escríbeme tu número de DNI (8 dígitos)${known ? "" : " y el día y la hora que te convienen"}.`;
+      return { then: "fallback", decision: { kind: "invalid", text: ask } };
+    }
   }
   // "¿Tienen casas con cochera?" does answer "what are you looking for?"
   if (!settled && flow.aiAnswers && field !== "looking_for" && looksLikeQuestion(text)) {

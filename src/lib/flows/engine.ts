@@ -57,6 +57,12 @@ import {
   visitShortcut,
   sideQuestionFocus,
   type ReplyDecision,
+  VOLUNTEERED_CONSENT,
+  asksForDni,
+  dniStep,
+  goodbyeText,
+  takeDni,
+  type GivenDni,
 } from "./interpret";
 import { handOverToAdvisor } from "@/lib/assistant/handoff";
 import {
@@ -65,11 +71,14 @@ import {
   raiseInterest,
   requestVisit,
   saveDni,
+  saveDniWithConsent,
   saveLead,
 } from "@/lib/assistant/leads";
 import { loadProperties, matchAd } from "@/lib/assistant/offers";
 import { loadAssistantSettings } from "@/lib/assistant/settings";
-import { asksIfBot, asksPrice, wantsVisit } from "@/lib/assistant/intent";
+import { maskedDni } from "@/lib/assistant/dni";
+import { isDniExpired } from "@/lib/assistant/lead-types";
+import { asksIfBot, asksPrice, saysGoodbye, wantsVisit } from "@/lib/assistant/intent";
 import { looksLikeQuestion, normalizeText } from "@/lib/assistant/text-match";
 import { answerSideQuestion } from "@/lib/ai/side-question";
 import { isPropertyOfferable } from "@/lib/properties";
@@ -426,7 +435,7 @@ async function answerAfterRun(
 ): Promise<DispatchInboundResult | null> {
   const { accountId, contactId, conversationId, message } = input;
   if (message.kind !== "text") return null;
-  if (![looksLikeQuestion, asksIfBot, asksPrice].some((asks) => asks(message.text))) return null;
+  if (![looksLikeQuestion, asksIfBot, asksPrice, saysGoodbye].some((asks) => asks(message.text))) return null;
   const { data: flows } = await db
     .from("flows")
     .select("id")
@@ -449,7 +458,9 @@ async function answerAfterRun(
     loadProperties(db, accountId),
     loadAssistantSettings(db, accountId),
   ]);
-  const text = fixedReply(message.text, run.vars, { properties, faqs: settings.faqs });
+  const text =
+    fixedReply(message.text, run.vars, { properties, faqs: settings.faqs }) ??
+    (saysGoodbye(message.text) ? goodbyeText(run.vars, { again: true }) : null);
   if (!text) return null;
   const done = { consumed: true, flow_run_id: run.id } as const;
   if (await isDuplicateInbound(db, accountId, contactId, message.meta_message_id)) {
@@ -1051,9 +1062,9 @@ async function advanceFromNodeKey(
       currentKey = cfg.next_node_key;
       continue;
     }
-    const shortcut = visitShortcut(node, run.vars);
+    const shortcut = visitShortcut(node, run.vars, [...nodes.values()]);
     if (shortcut) {
-      await setVars(db, run, shortcut.vars);
+      if (Object.keys(shortcut.vars).length > 0) await setVars(db, run, shortcut.vars);
       currentKey = shortcut.next;
       continue;
     }
@@ -1355,7 +1366,7 @@ async function handleReplyForActiveRun(
   db: AdminClient,
   run: FlowRunRow,
   flow: FlowRow,
-  message: ParsedInbound,
+  inbound: ParsedInbound,
   nodes: Map<string, FlowNodeRow>,
 ): Promise<DispatchInboundResult> {
   // Note: we intentionally do NOT persist the raw customer text. A
@@ -1366,10 +1377,10 @@ async function handleReplyForActiveRun(
   // for the captured value itself, the `node_entered` event already
   // records `captured_key` + `captured_length` after the var is stored.
   await logEvent(db, run.id, "reply_received", run.current_node_key, {
-    meta_message_id: message.meta_message_id,
-    reply_kind: message.kind,
-    reply_id: message.kind === "interactive_reply" ? message.reply_id : null,
-    text_length: message.kind === "text" ? message.text.length : null,
+    meta_message_id: inbound.meta_message_id,
+    reply_kind: inbound.kind,
+    reply_id: inbound.kind === "interactive_reply" ? inbound.reply_id : null,
+    text_length: inbound.kind === "text" ? inbound.text.length : null,
   });
 
   const currentNode = nodes.get(run.current_node_key!)!;
@@ -1384,11 +1395,23 @@ async function handleReplyForActiveRun(
   const policy = resolveFallbackPolicy(flow.fallback_policy);
   const allNodes = [...nodes.values()];
   const context = () => ({ nodes: allNodes, vars: run.vars, properties });
+  const given = takeDni(currentNode, inbound, allNodes, run.vars);
+  if (given) {
+    try {
+      await keepGivenDni(db, leadRef(run), given);
+      await setVars(db, run, given.vars);
+    } catch (err) {
+      const failed = await failToAdvisor(db, run, currentNode.node_key, "save_answer_failed", err);
+      return { consumed: true, flow_run_id: run.id, outcome: failed.outcome };
+    }
+  }
+  const message = given?.rest ?? inbound;
   const plan = planReply(currentNode, message, {
     ...context(),
     faqs,
     customerFlow,
     aiAnswers: !!policy.ai_answers,
+    gaveDni: !!given,
   });
   // Claiming the step makes a repeated delivery harmless.
   const sameStep = () => claimFallbackTransition(db, run, { reprompt_count: run.reprompt_count });
@@ -1449,6 +1472,19 @@ async function handleReplyForActiveRun(
 
   // Asking for a person works at every step of a customer flow.
   if (plan.then === "human") return giveToPerson("asked_for_person");
+
+  if (plan.then === "goodbye") {
+    const claimed = await claimFallbackTransition(db, run, {
+      reprompt_count: run.reprompt_count,
+      status: "completed",
+      ended_at: new Date().toISOString(),
+      end_reason: "client_goodbye",
+    });
+    if (!claimed) return lostReplyRace(db, run, currentNode.node_key);
+    await logEvent(db, run.id, "completed", currentNode.node_key, { reason: "client_goodbye" });
+    await send([{ kind: "text", text: plan.say }]);
+    return { consumed: true, flow_run_id: run.id, outcome: "completed" };
+  }
 
   if (plan.then === "answer") {
     if (!(await sameStep())) return lostReplyRace(db, run, currentNode.node_key);
@@ -1580,10 +1616,18 @@ async function lostReplyRace(
   };
 }
 
+function keepGivenDni(db: AdminClient, ref: ReturnType<typeof leadRef>, given: GivenDni): Promise<void> {
+  return saveDniWithConsent(db, ref, given.dni, {
+    question: given.question,
+    fallbackText: VOLUNTEERED_CONSENT,
+  });
+}
+
 /** What the bot already knows when a conversation starts. */
 async function startingVars(
   db: AdminClient,
   input: DispatchInboundInput,
+  nodes: FlowNodeRow[],
 ): Promise<Record<string, unknown>> {
   const ref = { accountId: input.accountId, contactId: input.contactId };
   const [{ settings }, lead, properties] = await Promise.all([
@@ -1591,12 +1635,27 @@ async function startingVars(
     loadLead(db, ref),
     input.ad ? loadProperties(db, input.accountId) : [],
   ]);
+  let dni: Record<string, unknown> = {};
+  const given = takeDni(null, input.message, nodes, {});
+  if (given) {
+    try {
+      await keepGivenDni(db, ref, given);
+      dni = given.vars;
+    } catch (err) {
+      // It will be asked for when they book.
+      console.error("[flows] saving the DNI failed:", err instanceof Error ? err.message : err);
+    }
+  } else if (lead?.dni_last4 && lead.consent_at && lead.dni_saved_at && !isDniExpired(lead, [])) {
+    const step = dniStep(nodes);
+    if (step) dni = { [String(step.config.var_key)]: maskedDni(lead.dni_last4) };
+  }
   const fromAd = matchAd(input.ad, properties.filter(isPropertyOfferable));
   return {
     assistant_name: settings.assistant_name,
     ...(lead?.full_name ? { name: lead.full_name, returning: true } : {}),
     ...(input.message.kind === "text" && wantsVisit(input.message.text) ? { visit_intent: true } : {}),
     ...(fromAd ? { ad_property_id: fromAd.id } : {}),
+    ...dni,
   };
 }
 
@@ -1616,15 +1675,13 @@ export async function isAwaitingDni(accountId: string, contactId: string): Promi
   if (error) return true;
   const run = (runs as Pick<FlowRunRow, "flow_id" | "current_node_key">[] | null)?.[0];
   if (!run?.current_node_key) return false;
-  const { data: node, error: nodeError } = await db
-    .from("flow_nodes")
-    .select("node_type, config")
-    .eq("flow_id", run.flow_id)
-    .eq("node_key", run.current_node_key)
-    .maybeSingle();
-  if (nodeError) return true;
-  const config = (node as Pick<FlowNodeRow, "config"> | null)?.config;
-  return (config as CollectInputNodeConfig | undefined)?.validation === "dni";
+  try {
+    const nodes = await loadAllNodes(db, run.flow_id);
+    const node = nodes.get(run.current_node_key);
+    return !!node && asksForDni(node, [...nodes.values()]);
+  } catch {
+    return true;
+  }
 }
 
 async function startNewRun(
@@ -1652,7 +1709,7 @@ async function startNewRun(
       conversation_id: input.conversationId,
       status: "active",
       current_node_key: flow.entry_node_id,
-      vars: usesLeadData(nodes.values()) ? await startingVars(db, input) : {},
+      vars: usesLeadData(nodes.values()) ? await startingVars(db, input, [...nodes.values()]) : {},
     })
     .select("*")
     .maybeSingle();

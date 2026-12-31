@@ -10,6 +10,7 @@ import { loadAssistantFlow } from '@/lib/assistant/flow'
 import { loadProperties } from '@/lib/assistant/offers'
 import { loadAssistantSettings } from '@/lib/assistant/settings'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { asksForDni } from '@/lib/flows/interpret'
 import { simulateTurn, type SimulationState } from '@/lib/flows/simulate'
 import type { ParsedInbound } from '@/lib/flows/types'
 import { getT } from '@/lib/i18n/translate'
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
     const inbound = { type: 'text', text: { body: text } }
     const { dni } = replyId
       ? { dni: null }
-      : await redactInbound(inbound, async () => current?.config.validation === 'dni')
+      : await redactInbound(inbound, async () => !!current && asksForDni(current, loaded.nodes))
     const echo = inbound.text.body
     const message: ParsedInbound = replyId
       ? { kind: 'interactive_reply', reply_id: replyId, reply_title: text, meta_message_id: 'test' }

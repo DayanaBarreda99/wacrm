@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { asksIfBot, asksPrice, wantsVisit, yesOrNo } from "./intent";
+import { asksIfBot, asksPrice, declines, saysGoodbye, wantsVisit, yesOrNo } from "./intent";
 
 describe("wanting a visit", () => {
   it.each([
@@ -46,6 +46,20 @@ describe("asking whether it is a bot", () => {
   it.each([
     "quiero hablar con una persona", "es para una persona", "Ana Quispe", "la casa es real?", "somos 3 personas",
   ])("no: %s", (text) => expect(asksIfBot(text)).toBe(false));
+});
+
+describe("leaving", () => {
+  it.each(["gracias", "no, nos vemos", "luego", "Muchas gracias, hasta luego", "chau 👋", "👋", "lo voy a pensar", "ok gracias por la información", "no por ahora, gracias"])(
+    "goodbye: %s", (text) => expect(saysGoodbye(text)).toBe(true));
+
+  it.each(["gracias, ¿cuánto cuesta?", "nos vemos el sábado a las 10", "después de las 5", "luego del almuerzo", "sí", "ok", "buenas noches", "hola", "no", "mañana", "quiero verla más tarde"])(
+    "not goodbye: %s", (text) => expect(saysGoodbye(text)).toBe(false));
+
+  it.each(["no", "ya no quiero", "no quiero", "no me interesa", "no quiero dar mi dni", "prefiero no dar mi DNI", "no deseo la visita", "cancelar", "no quiero ir", "quiero cancelar la visita"])(
+    "declines: %s", (text) => expect(declines(text)).toBe(true));
+
+  it.each(["no tengo", "no sé", "no quiero esa hora", "no puedo el sábado", "no tengo mi dni a la mano", "sí", "no quiero esa casa, muéstrame otra"])(
+    "does not decline: %s", (text) => expect(declines(text)).toBe(false));
 });
 
 it("reads a plain yes or no", () => {
