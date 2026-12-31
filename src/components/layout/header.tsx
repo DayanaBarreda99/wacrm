@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { LogOut, Menu, Settings as SettingsIcon, User } from "lucide-react";
+import { Bell, LogOut, Menu, Settings as SettingsIcon, User } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ModeToggle } from "@/components/layout/mode-toggle";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "dashboard",
@@ -54,6 +55,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
   const titleKey = getPageTitleKey(pathname);
+  const unread = useUnreadNotifications();
 
   const initial =
     profile?.full_name?.charAt(0)?.toUpperCase() ??
@@ -78,6 +80,22 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">
+        <Link
+          href="/notifications"
+          aria-label={unread > 0 ? t("unreadNotifications", { count: unread }) : t("notifications")}
+          aria-current={pathname === "/notifications" ? "page" : undefined}
+          className="relative flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:text-foreground"
+        >
+          <Bell className="h-5 w-5" />
+          {unread > 0 && (
+            <span
+              aria-hidden
+              className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
+            >
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </Link>
         <ModeToggle />
 
         <DropdownMenu>

@@ -16,7 +16,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CheckCircle } from "lucide-react";
-import { BrandLockup } from "@/components/brand/brand-mark";
 import { authErrorKey } from "@/lib/auth/auth-error-key";
 
 // `useSearchParams` opts the component out of static prerendering
@@ -146,7 +145,6 @@ function SignupPageInner() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
-          <BrandLockup />
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? t("titleJoin") : t("title")}
           </CardTitle>

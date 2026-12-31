@@ -47,7 +47,6 @@
     "settings": "Settings",
     "beta": "Beta",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
-    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
     "roleAgent": "Agent",
@@ -61,7 +60,11 @@
     "properties": "Properties",
     "visits": "Visits"
   },
+  "Brand": {
+    "tagline": "Your real-estate CRM"
+  },
   "Header": {
+    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
     "notifications": "Notifications",

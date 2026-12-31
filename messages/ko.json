@@ -47,7 +47,6 @@
     "settings": "설정",
     "beta": "베타",
     "unreadConversations": "읽지 않은 대화 {count}건",
-    "unreadNotifications": "읽지 않은 알림 {count}건",
     "roleOwner": "소유자",
     "roleAdmin": "관리자",
     "roleAgent": "상담원",
@@ -61,7 +60,11 @@
     "properties": "매물",
     "visits": "방문"
   },
+  "Brand": {
+    "tagline": "나의 부동산 CRM"
+  },
   "Header": {
+    "unreadNotifications": "읽지 않은 알림 {count}건",
     "dashboard": "대시보드",
     "inbox": "인박스",
     "notifications": "알림",

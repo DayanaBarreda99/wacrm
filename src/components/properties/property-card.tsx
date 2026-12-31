@@ -65,7 +65,7 @@ export function PropertyCard({ property, canEdit, canDelete, onEdit, onDelete }:
           </span>
         </div>
 
-        <p className="text-lg font-semibold text-foreground">
+        <p className={cn('text-lg font-semibold', property.price ? 'text-2xl font-bold text-primary' : 'text-foreground')}>
           {property.price ? formatCurrency(property.price, property.currency) : t('card.noPrice')}
         </p>
         {facts.length ? <p className="text-sm text-muted-foreground">{facts.join(' · ')}</p> : null}
